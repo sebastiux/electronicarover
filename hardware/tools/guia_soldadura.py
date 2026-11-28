@@ -177,7 +177,7 @@ def tarjeta(h, v, ox, oy):
                 col = {"GND": "#000000", "+5V": "#ad1457", "+6V": "#e65100", "+BAT": "#c62828"}.get(lab, "#0d2b6b")
                 if abs(ccx) > abs(ccy):          # la boca del cable mira a izquierda o derecha
                     sgn = 1 if ccx > 0 else -1
-                    h.t(X(x) + sgn * 3.0, Y(y) + 0.95, lab, 2.5 if len(lab) < 4 else 2.1, col, "start" if sgn > 0 else "end", 700)
+                    h.t(X(x) + sgn * 3.0, Y(y) + 0.95, lab, 2.5 if len(lab) < 4 else 2.3, col, "start" if sgn > 0 else "end", 700)
                 else:
                     sgn = 1 if ccy > 0 else -1
                     h.t(X(x), Y(y) + (5.6 if sgn > 0 else -3.6), lab, 2.4 if len(lab) < 4 else 2.0, col, "middle", 700)
@@ -250,10 +250,10 @@ def tarjeta(h, v, ox, oy):
             rot_rect(h, X(bx), Y(by), S * 0.9, S * 2.7, ang, "#e0e0e0", "#9e9e9e", 0.2, 0)
             if vert:
                 h.t(X(cx) + S * 1.35 + 2.4, Y(cy), "%s 1N5819" % ref, 2.2, TXT, "middle", 700, rot=-90)
-                h.t(X(bx) - S * 1.35 - 1.0, Y(by) + 0.8, "banda", 2.0, ROJO, "end", 700)
+                h.t(X(bx) - S * 1.35 - 1.0, Y(by) + 0.8, "banda", 2.5, ROJO, "end", 700)
             else:
                 h.t(X(cx), Y(cy) - S * 1.35 - 0.8, "%s 1N5819" % ref, 2.2, TXT, "middle", 700)
-                h.t(X(bx), Y(by) + S * 1.35 + 2.3, "banda", 2.0, ROJO, "middle", 700)
+                h.t(X(bx), Y(by) + S * 1.35 + 2.3, "banda", 2.5, ROJO, "middle", 700)
             cuenta["Diodo 1N5819"] = cuenta.get("Diodo 1N5819", 0) + 1
         elif lib.startswith("LED"):
             color = next(c for k, c in LED.items() if k in val)
@@ -298,18 +298,18 @@ def main():
     h = Hoja()
     h.t(10, 11.5, "Guía para soldar · Rover, 2 tarjetas de una cara (rev. 2.2)", 7.0, TXT, weight=700)
     h.t(10, 17.5, "Vista por el lado de las PIEZAS (el cobre queda abajo). Cada pieza se mete por este lado y se suelda por el otro. "
-                  "El valor de cada pieza está escrito en su lugar.", 3.1, MUTE)
+                  "El valor de cada pieza está escrito en su lugar. Imprimir en A3 o ver en pantalla.", 3.1, MUTE)
     oy = 31.0
     bw1, bh1, c1, n1 = tarjeta(h, "traccion", 10.0, oy)
     x2 = 10.0 + S * bw1 + 12.0
     bw2, bh2, c2, n2 = tarjeta(h, "servos", x2, oy)
     # filas de los headers de servo
     for txt, yy in (("SIG", 92.17), ("V+", 94.71), ("GND", 97.25)):
-        h.t(x2 + S * 17.6, oy + S * yy + 0.7, txt, 1.9, "#0d2b6b", "end", 700)
+        h.t(x2 + S * 17.6, oy + S * yy + 0.7, txt, 2.2, "#0d2b6b", "end", 700)
     # ---- columna derecha: orden para soldar
     xc = x2 + S * bw2 + 9.0
     wc = W - 8.0 - xc
-    h.rect(xc, 24.0, wc, 181.0, "#f7f9fb", "#c9d3dc", 0.3, 2.0)
+    h.rect(xc, 24.0, wc, 199.0, "#f7f9fb", "#c9d3dc", 0.3, 2.0)
     h.t(xc + 4, 31.5, "Orden para soldar", 4.4, TXT, weight=700)
     pasos = [
         ("1", "Puentes de alambre (rojo)", "Solo tracción: W1 a W4, cable aislado 22 AWG\npor este lado; cada punta entra en su barreno\ny se suelda por abajo."),
@@ -319,8 +319,8 @@ def main():
         ("5", "LEDs", "La pata CORTA (lado plano) va en “K”."),
         ("6", "Headers", "Hembra 1x15 ×2 por tarjeta: suéldalos con\nla ESP32 puesta para que queden derechos.\nMacho 1x3 ×8 en servos."),
         ("7", "Electrolíticos 1000 µF", "Pata LARGA en “+”. La franja clara del\ncuerpo es el negativo."),
-        ("8", "Bornas", "Con la boca del cable hacia la orilla.\nEl nombre de cada tornillo está en el dibujo."),
-        ("9", "Refuerzo (servos)", "Por el lado del cobre: alambre desnudo\n18 AWG sobre la fila V+ hasta J6, y otro\nsobre la fila GND."),
+        ("8", "Bornas", "Con la boca del cable hacia la orilla.\nEl nombre de cada tornillo está en el dibujo.\nJ41–J43 = dos bornas de 3 unidas; J7 y J8 =\nuna de 3 + una de 2: únelas antes de soldar."),
+        ("9", "Refuerzo (servos)", "Por el lado del cobre: alambre desnudo\n18 AWG sobre la fila V+ hasta el tornillo\n+6V de J6, y otro sobre la fila GND hasta\nel tornillo GND de J6."),
     ]
     y = 39.0
     for num, tit, txt in pasos:
@@ -330,8 +330,8 @@ def main():
         h.t(xc + 12.5, y + 5.0, txt, 2.35, MUTE)
         y += 8.2 + 3.1 * (txt.count("\n") + 1)
     h.line(xc + 4, y - 2.0, xc + wc - 4, y - 2.0, "#c9d3dc", 0.3)
-    h.t(xc + 4, y + 3.0, "Antes de conectar (multímetro)", 3.0, TXT, weight=700)
-    h.t(xc + 4, y + 7.2, "· +5V contra GND y +6V contra GND: no debe pitar.\n· Todos los tornillos GND de una tarjeta\n  deben dar continuidad entre sí.\n"
+    h.t(xc + 4, y + 3.0, "Antes de conectar (multímetro, SIN las ESP32)", 3.0, TXT, weight=700)
+    h.t(xc + 4, y + 7.2, "· +5V contra GND y +6V contra GND: no debe pitar\n  seguido (un pitido corto es el capacitor cargándose).\n· Todos los tornillos GND de una tarjeta\n  deben dar continuidad entre sí.\n"
                          "· Tracción: EN contra GND en J41, J42 y J43\n  debe medir unos 10 kΩ.", 2.35, MUTE)
     # ---- franja inferior: como reconocer cada pieza
     yb = oy + S * max(bh1, bh2) + 9.0
