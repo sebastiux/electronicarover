@@ -47,9 +47,9 @@ def camino(*pts):
     return out
 
 
-# =============================================================== TRACCION (30 x 48 perforaciones)
+# =============================================================== TRACCION (31 x 49 perforaciones)
 def traccion():
-    C, R = 30, 48
+    C, R = 31, 49
     comps, runs, wires = [], [], []
 
     def comp(ref, kind, pins, **kw):
@@ -65,8 +65,9 @@ def traccion():
     # bornas de los L298N en la orilla izquierda (KF301 de 5.08 mm: un tornillo cada 2 perforaciones)
     for ref, r0, rot in (("J43", 2, "L298N #3 (M5/M6)"), ("J42", 14, "L298N #2 (M3/M4)"), ("J41", 26, "L298N #1 (M1/M2)")):
         comp(ref, "borna", {i + 1: (1, r0 + 2 * i) for i in range(6)}, boca="izq", rotulo=rot)
-    comp("J5", "borna", {1: (16, 1), 2: (14, 1)}, boca="arriba", rotulo="entra 5 V")
-    comp("C2", "elec", {1: (24, 1), 2: (24, 3)})
+    # J5 a un lado del eje del modulo: el enchufe USB de la ESP32 pasa por las columnas N a R
+    comp("J5", "borna", {1: (21, 1), 2: (19, 1)}, boca="arriba", rotulo="entra 5 V")
+    comp("C2", "elec", {1: (25, 1), 2: (25, 3)})
     comp("D5", "diodo", {1: (20, 7), 2: (20, 3)})
     comp("R25", "res", {1: (22, 7), 2: (26, 7)})
     comp("D3", "led", {1: (28, 7), 2: (27, 7)})
@@ -100,22 +101,23 @@ def traccion():
     run("U4_IN2", (1, 32), (9, 32), (9, 22), (10, 22))
     run("U4_IN1", (1, 34), (10, 34), (10, 23))
     # GND
-    run("GND", (14, 1), (14, 10))
+    run("GND", (19, 1), (19, 10))
     run("GND", (10, 10), (28, 10))
     run("GND", (11, 10), (11, 35), (2, 35), (2, 36), (0, 36), (0, 46), (1, 46))
     run("GND", (0, 41), (28, 41), (28, 17))
     run("GND", (16, 41), (16, 46), (17, 46))
-    run("GND", (24, 3), (24, 5), (28, 5), (28, 10))
+    run("GND", (25, 3), (25, 5), (28, 5), (28, 10))
     run("GND", (25, 10), (25, 11))
-    run("GND", (1, 12), (4, 12))
-    run("GND", (1, 24), (4, 24))
+    run("GND", (1, 12), (5, 12))
+    run("GND", (1, 24), (5, 24))
     for x in bx.values():
         run("GND", (x + 1, 43), (x + 1, 41))
     # +5V
-    run("+5V", (16, 1), (29, 1), (29, 47), (3, 47), (3, 46))
-    run("+5V", (20, 1), (20, 3))
+    # el +5V baja por la ultima columna y la ultima fila, con una perforacion libre de separacion
+    run("+5V", (21, 1), (30, 1), (30, 48), (3, 48), (3, 46))
+    run("+5V", (21, 1), (21, 2), (20, 2), (20, 3))
     run("+5V", (22, 1), (22, 7))
-    run("+5V", (19, 47), (19, 46))
+    run("+5V", (19, 48), (19, 46))
     run("VIN_A", (20, 7), (20, 9))
     run("LED5_A", (26, 7), (27, 7))
     run("ESPA_RX", (20, 13), (21, 13))
@@ -137,8 +139,8 @@ def traccion():
     run("ENC3_A5V", (17, 43), (17, 45), (21, 45), (21, 46))
     # ---- cables aislados (por el lado de las piezas, de perforacion libre a perforacion libre)
     wires.append(("MOTOR_EN", (3, 2), (19, 11)))
-    wires.append(("GND", (4, 12), (4, 24)))
-    wires.append(("GND", (3, 24), (3, 35)))
+    wires.append(("GND", (5, 12), (5, 24)))
+    wires.append(("GND", (4, 24), (4, 35)))
     return dict(v="traccion", titulo="TRACCIÓN", C=C, R=R, comps=comps, runs=runs, wires=wires)
 
 
@@ -301,12 +303,38 @@ def comprueba(b):
 
 
 # =============================================================== dibujo
-SENAL = ["#1565c0", "#2e7d32", "#6a1b9a", "#00838f", "#8d6e63", "#3949ab", "#00897b", "#7b1fa2"]
+SENAL = ["#1565c0", "#2e7d32", "#8e24aa", "#00acc1", "#8d6e63", "#f9a825", "#546e7a"]
+FIJO = {"GND": "#111111", "+5V": "#c2185b", "SERVO_V": "#e65100", "VBAT_F": "#c62828", "VIN_A": "#f06292", "VIN_B": "#f06292"}
 
 
-def color_red(net, idx):
-    fijo = {"GND": "#111111", "+5V": "#c2185b", "SERVO_V": "#e65100", "VBAT_F": "#c62828", "VIN_A": "#c2185b", "VIN_B": "#c2185b"}
-    return fijo.get(net) or SENAL[idx % len(SENAL)]
+def colores(b):
+    """Un color por union de modo que dos redes en perforaciones vecinas (tambien en diagonal) nunca
+    compartan color."""
+    hoyo = {}
+    for net, hs in b["runs"]:
+        for h_ in hs:
+            hoyo[h_] = net
+    for cp in b["comps"]:
+        for n, h_ in cp["pins"].items():
+            if cp["net"][n]:
+                hoyo[h_] = cp["net"][n]
+    vec = {}
+    for (c, r), net in hoyo.items():
+        for dc in (-1, 0, 1):
+            for dr in (-1, 0, 1):
+                o = hoyo.get((c + dc, r + dr))
+                if o and o != net:
+                    vec.setdefault(net, set()).add(o)
+    col = dict((n, FIJO[n]) for n in hoyo.values() if n in FIJO)
+    for net in sorted(set(hoyo.values()), key=lambda n: (-len(vec.get(n, ())), n)):
+        if net in col:
+            continue
+        usados = {col[o] for o in vec.get(net, ()) if o in col}
+        libres = [c for c in SENAL if c not in usados]
+        cuenta = {c: sum(1 for v in col.values() if v == c) for c in SENAL}
+        col[net] = min(libres or SENAL, key=lambda c: cuenta[c])
+        assert libres, "sin color libre para " + net
+    return col
 
 
 def vista(h, b, vx, vy, abajo):
@@ -322,15 +350,14 @@ def vista(h, b, vx, vy, abajo):
     for r in range(R):
         h.t(vx - P * 1.25, Y(r) + 0.55, str(r + 1), 1.55 * F, MUTE, "end", 700)
         h.t(vx + (C - 1) * P + P * 1.25, Y(r) + 0.55, str(r + 1), 1.55 * F, MUTE, "start", 700)
-    redes = sorted({n for n, _ in b["runs"]})
-    idx = {n: i for i, n in enumerate(redes)}
+    col_red = colores(b)
     # perforaciones
     for c in range(C):
         for r in range(R):
             h.circ(X(c), Y(r), 0.42, "#ffffff", "#b8a37a" if not abajo else "#9aa88c", 0.12)
     if abajo:
         for net, hs in b["runs"]:
-            col = color_red(net, idx[net])
+            col = col_red[net]
             pts = " ".join("%.2f,%.2f" % (X(c), Y(r)) for c, r in hs)
             h.a('<polyline points="%s" fill="none" stroke="%s" stroke-width="%.2f" stroke-linecap="round" stroke-linejoin="round"/>'
                 % (pts, col, 1.35 if net in ("GND", "+5V", "SERVO_V") else 1.05))
@@ -339,9 +366,10 @@ def vista(h, b, vx, vy, abajo):
                 net = cp["net"][n]
                 h.circ(X(hh[0]), Y(hh[1]), 0.78, "#ffffff" if not net else "#ffd54f", "#111111", 0.28)
         for net, a, c in b["wires"]:
-            h.line(X(a[0]), Y(a[1]), X(c[0]), Y(c[1]), ROJO, 0.55, 'stroke-dasharray="1.4 0.9"')
+            o = 0.3 * P if a[0] == c[0] else 0.0
+            h.line(X(a[0]) + o, Y(a[1]), X(c[0]) + o, Y(c[1]), ROJO, 0.55, 'stroke-dasharray="1.4 0.9"')
             for q in (a, c):
-                h.circ(X(q[0]), Y(q[1]), 1.0, "#ffffff", ROJO, 0.4)
+                h.circ(X(q[0]), Y(q[1]), 1.0, "none", ROJO, 0.4)
         rotulos_abajo(h, b, X, Y)
         return
     # ---- lado de las piezas: uniones en transparencia
@@ -372,10 +400,11 @@ def rotulos_abajo(h, b, X, Y):
             for n, hh in cp["pins"].items():
                 lab = etiqueta(cp["net"][n])
                 if vert:
-                    der = X(hh[0]) > X(0) if False else (cp["boca"] == "izq")
-                    # en espejo, la boca "izq" queda a la derecha del dibujo
-                    h.t(X(hh[0]) + (2.0 if cp["boca"] == "izq" else -2.0), Y(hh[1]) + 0.6, lab, 1.75 * F, "#0d2b6b",
-                        "start" if cp["boca"] == "izq" else "end", 700, halo=True)
+                    # en espejo, la boca "izq" queda a la derecha: el nombre va hacia adentro de la placa,
+                    # media fila arriba del tornillo, para no tapar las uniones de la orilla
+                    dentro = -1 if cp["boca"] == "izq" else 1
+                    h.t(X(hh[0]) + dentro * 1.6 * F, Y(hh[1]) - 0.42 * P, lab, 1.75 * F, "#0d2b6b",
+                        "end" if dentro < 0 else "start", 700, halo=True)
                 else:
                     h.t(X(hh[0]), Y(hh[1]) + (3.0 if cp["boca"] == "abajo" else -1.9), lab, 1.65 * F, "#0d2b6b", "middle", 700, halo=True)
         elif cp["kind"] == "esp":
@@ -419,7 +448,8 @@ def pieza(h, b, cp, X, Y):
         for n in (1, 15, 16, 30):
             p = pins[n]
             if horiz:
-                h.t(X(p[0]), Y(p[1]) + (-2.2 if n <= 15 else 3.4), str(n), 1.7 * F, "#1565c0", "middle", 700, halo=True)
+                izq = n in (15, 30)
+                h.t(X(p[0]) + (-2.6 if izq else 2.6) * F, Y(p[1]) + 0.65 * F, str(n), 1.7 * F, "#1565c0", "end" if izq else "start", 700, halo=True)
             else:
                 h.t(X(p[0]) + (2.4 if n <= 15 else -2.4), Y(p[1]) + 0.6, str(n), 1.7 * F, "#1565c0", "start" if n <= 15 else "end", 700, halo=True)
         return
@@ -543,11 +573,11 @@ def main():
                   "Imprimir en A3 o ver en pantalla.", 2.9, MUTE)
     T, Sv = placas
     vy = 37.0
-    ancho = 29 * P
-    xt1 = 17.0
-    xt2 = xt1 + ancho + 17.0
-    xs1 = xt2 + ancho + 19.0
-    vy2 = vy + 33 * P + 24.0
+    at, as_ = (T["C"] - 1) * P, (Sv["C"] - 1) * P
+    xt1 = 16.5
+    xt2 = xt1 + at + 16.5
+    xs1 = xt2 + at + 18.0
+    vy2 = vy + (Sv["R"] - 1) * P + 24.0
 
     def titulo(b, x0, y0, cobre):
         if cobre:
@@ -555,26 +585,32 @@ def main():
             h.t(x0 - 3.5, y0 - 7.9, "así se ve al soldar: la columna A queda a la derecha", 2.2, MUTE)
         else:
             h.t(x0 - 3.5, y0 - 11.4, "%s · lado de las PIEZAS" % b["titulo"], 3.6, TXT, weight=700)
-            h.t(x0 - 3.5, y0 - 7.9, "%d × %d perforaciones (%.0f × %.0f mm)" % (b["C"], b["R"], b["C"] * 2.54, b["R"] * 2.54), 2.2, MUTE)
+            h.t(x0 - 3.5, y0 - 7.9, "%d × %d perforaciones (%.0f × %.0f mm) · en gris, las uniones que van por debajo"
+                % (b["C"], b["R"], b["C"] * 2.54, b["R"] * 2.54), 2.2, MUTE)
 
     for b, x0, y0, cobre in ((T, xt1, vy, False), (T, xt2, vy, True), (Sv, xs1, vy, False), (Sv, xs1, vy2, True)):
         titulo(b, x0, y0, cobre)
         vista(h, b, x0, y0, cobre)
+    # filas de los headers de servo (lado de las piezas)
+    s1 = next(c for c in Sv["comps"] if c["kind"] == "servo" and c["n"] == 1)
+    for n, txt in ((3, "SIG"), (2, "+6V"), (1, "GND")):
+        c, r = s1["pins"][n]
+        h.t(xs1 + c * P + 2.6, vy + r * P + 0.7, txt, 2.0, "#0d2b6b", "start", 700, halo=True)
     # ---- columna derecha: que cambia y piezas
-    xb = xs1 + ancho + 9.5
+    xb = xs1 + as_ + 9.5
     wb = W - 6.0 - xb
     h.rect(xb, 24.0, wb, H - 30.0, "#f7f9fb", "#c9d3dc", 0.3, 2.0)
-    h.t(xb + 3.5, 31.0, "Qué cambia respecto\na la tarjeta fresada", 3.2, TXT, weight=700)
-    h.t(xb + 3.5, 41.5,
+    h.t(xb + 3.5, 30.5, "Qué cambia respecto\na la tarjeta fresada", 3.1, TXT, weight=700)
+    h.t(xb + 3.5, 40.5,
         "· Las conexiones son las mismas\n  del esquemático; solo cambia\n  dónde va cada pieza.\n"
-        "· Bornas KF301 de 5.08 mm (un\n  tornillo cada 2 perforaciones).\n  Las KF350 de 3.5 mm NO entran\n  en la cuadrícula.\n"
-        "· Se arman uniendo piezas: en\n  total 10 de 3 vías y 6 de 2 vías.\n"
-        "· Resistencias dobladas a 4\n  perforaciones (10 mm), diodo a 4,\n  cerámicos y electrolíticos a 2\n  (5 mm), LED a 1.\n"
-        "· Tracción lleva 3 cables\n  aislados (rojo); servos, ninguno.\n"
-        "· Placas: tracción 30 × 48\n  perforaciones y servos 30 × 34;\n  cada una cabe en una placa de\n  9 × 15 cm.", 2.25, MUTE)
-    yl = 102.0
+        "· Bornas KF301 de 5.08 mm (un\n  tornillo cada 2 perforaciones).\n  Las KF350 de 3.5 mm NO entran\n  en la cuadrícula. En total:\n  10 de 3 vías y 6 de 2 vías.\n"
+        "· Prueba una borna antes: si sus\n  patas no entran, agranda solo\n  esas perforaciones a 1.3 mm.\n"
+        "· OJO: J7 (tracción) y J5 (servos)\n  quedan con los tornillos al revés\n  que en la tarjeta fresada. Guíate\n  por el nombre de cada tornillo.\n"
+        "· Resistencias y diodo doblados a\n  4 perforaciones; cerámicos y\n  electrolíticos a 2; LED a 1.\n"
+        "· Tracción: 31 × 49 perforaciones\n  y 3 cables aislados. Servos:\n  30 × 34 y ningún cable. Cada\n  una cabe en una placa de\n  9 × 15 cm (cuenta las tuyas).", 2.15, MUTE)
+    yl = 112.0
     h.line(xb + 3.5, yl - 4.5, xb + wb - 3.5, yl - 4.5, "#c9d3dc", 0.3)
-    h.t(xb + 3.5, yl + 1.0, "Piezas", 3.2, TXT, weight=700)
+    h.t(xb + 3.5, yl + 1.0, "Piezas", 3.1, TXT, weight=700)
     orden = ["330", "470", "1k", "2.2k", "10k", "20k", "27k", "100k"]
     cuenta = {}
     for b in placas:
@@ -583,53 +619,58 @@ def main():
                 cuenta[cp["value"]] = cuenta.get(cp["value"], 0) + 1
     for i, val in enumerate(orden):
         col, bandas = RES[val]
-        xx, yy = xb + 3.5, yl + 5.0 + i * 7.4
-        h.rect(xx, yy, 11.0, 4.0, col, "#5d4037", 0.25, 1.0)
+        xx, yy = xb + 3.5, yl + 5.0 + i * 6.9
+        h.rect(xx, yy, 11.0, 3.8, col, "#5d4037", 0.25, 1.0)
         for k_, bn in enumerate(bandas + ("dorado",)):
-            h.rect(xx + 1.8 + k_ * 1.9 + (1.1 if k_ == 3 else 0), yy, 1.0, 4.0, BANDA[bn])
-        h.t(xx + 13.5, yy + 1.9, "%s ×%d" % (val, cuenta.get(val, 0)), 2.6, TXT, weight=700)
-        h.t(xx + 13.5, yy + 4.9, "-".join(bandas).replace("cafe", "café"), 1.9, MUTE)
-    yy = yl + 5.0 + 8 * 7.4 + 2.0
+            h.rect(xx + 1.8 + k_ * 1.9 + (1.1 if k_ == 3 else 0), yy, 1.0, 3.8, BANDA[bn])
+        h.t(xx + 13.5, yy + 1.8, "%s ×%d" % (val, cuenta.get(val, 0)), 2.5, TXT, weight=700)
+        h.t(xx + 13.5, yy + 4.7, "-".join(bandas).replace("cafe", "café"), 1.85, MUTE)
+    yy = yl + 5.0 + 8 * 6.9 + 1.5
     h.a('<ellipse cx="%.2f" cy="%.2f" rx="4.6" ry="2.0" fill="#ff9800" stroke="#a65c00" stroke-width="0.25"/>' % (xb + 9.0, yy + 1.5))
     h.t(xb + 9.0, yy + 2.3, "102", 2.2, "#3e2723", "middle", 700)
     h.t(xb + 17.0, yy + 1.5, "cerámico 1 nF ×6", 2.3, TXT, weight=700)
     h.t(xb + 17.0, yy + 4.6, "“104” = 100 nF ×1 (servos)", 1.9, MUTE)
-    yy += 11.0
+    yy += 10.5
     h.t(xb + 3.5, yy, "Polaridad", 2.8, TXT, weight=700)
     h.t(xb + 3.5, yy + 4.2,
         "· Electrolítico 1000 µF ×3:\n  pata larga en “+”.\n· LED ×3: pata corta en “K”.\n· Diodo 1N5819 ×2: la banda\n  donde dice “banda”.\n"
-        "· Resistencias y cerámicos:\n  sin polaridad.\n· ESP32: en 2 headers hembra\n  1x15, con el USB hacia donde\n  indica el dibujo.", 2.25, MUTE)
-    yy += 38.0
+        "· Resistencias y cerámicos:\n  sin polaridad.\n· ESP32: en 2 headers hembra\n  1x15, con el USB hacia donde\n  indica el dibujo.", 2.15, MUTE)
+    yy += 35.0
     h.line(xb + 3.5, yy - 3.0, xb + wb - 3.5, yy - 3.0, "#c9d3dc", 0.3)
-    h.t(xb + 3.5, yy + 2.0, "Colores del cobre", 2.8, TXT, weight=700)
-    for i, (col, txt, sw) in enumerate((("#111111", "GND", 1.35), ("#c2185b", "+5V", 1.35), ("#e65100", "+6V de servos", 1.35),
-                                        ("#c62828", "+batería", 1.05), ("#1565c0", "señales (un color\npor conexión)", 1.05))):
-        y_ = yy + 6.5 + i * 5.2
+    h.t(xb + 3.5, yy + 2.0, "Lado del cobre", 2.8, TXT, weight=700)
+    filas = (("#111111", "GND", 1.35), ("#c2185b", "+5V", 1.35), ("#f06292", "VIN (después del diodo)", 1.05),
+             ("#e65100", "+6V de servos", 1.35), ("#c62828", "+batería", 1.05), ("#1565c0", "señales: los colores se\nrepiten; cada línea\ncontinua es una unión", 1.05))
+    y_ = yy + 6.5
+    for col, txt, sw in filas:
         h.line(xb + 4.0, y_, xb + 13.0, y_, col, sw)
-        h.t(xb + 16.0, y_ + 0.8, txt, 2.2, MUTE)
-    y_ = yy + 6.5 + 5 * 5.2 + 3.0
+        h.t(xb + 16.0, y_ + 0.8, txt, 2.1, MUTE)
+        y_ += 4.9 + 2.8 * txt.count("\n")
+    h.circ(xb + 6.0, y_ + 0.3, 0.9, "#ffd54f", "#111111", 0.3)
+    h.circ(xb + 11.0, y_ + 0.3, 0.9, "#ffffff", "#111111", 0.3)
+    h.t(xb + 16.0, y_ + 1.1, "pata de una pieza; en blanco,\npata sin conexión (se suelda\nigual, sin unirla a nada)", 2.1, MUTE)
+    y_ += 11.5
     h.line(xb + 4.0, y_, xb + 13.0, y_, ROJO, 0.55, 'stroke-dasharray="1.4 0.9"')
-    h.t(xb + 16.0, y_ + 0.8, "cable aislado (va por\nel otro lado)", 2.2, MUTE)
+    h.t(xb + 16.0, y_ + 0.8, "cable aislado: va por el\nlado de las PIEZAS", 2.1, MUTE)
     # ---- franja inferior izquierda: como armarla
-    y0 = vy + 47 * P + 9.5
-    x1 = xs1 - 12.0
+    y0 = vy + (T["R"] - 1) * P + 9.5
+    x1 = xs1 - 12.5
     h.rect(10, y0, x1 - 10, H - 6.0 - y0, "#f7f9fb", "#c9d3dc", 0.3, 2.0)
-    h.t(14, y0 + 6.4, "Cómo armarla", 4.0, TXT, weight=700)
+    h.t(14, y0 + 6.2, "Cómo armarla", 3.9, TXT, weight=700)
     pasos = [
-        ("1", "Ubica las perforaciones", "Cuenta columnas (letras) y filas (números) desde la\nesquina A1 y marca con plumón dónde va cada pieza."),
-        ("2", "Mete las piezas por el lado de las PIEZAS", "De las más bajas a las más altas: resistencias, diodo,\ncerámicos, LED, headers, electrolíticos y bornas."),
-        ("3", "Une por el lado del COBRE", "Cada línea de color es una unión: une con soldadura\ntodas las perforaciones por las que pasa, y nada más."),
-        ("4", "Líneas gruesas = corriente", "GND, +5V y +6V: ponles alambre de cobre desnudo.\nEn +6V y en el GND de los servos, de 18 AWG."),
-        ("5", "Cables aislados (rojo)", "Por el lado de las piezas, de círculo rojo a círculo\nrojo; cada punta se suelda a la unión que pasa por ahí."),
-        ("6", "Revisa con multímetro, sin las ESP32", "Dos líneas vecinas de distinto color NO deben dar\ncontinuidad. +5V y +6V contra GND: no pita seguido."),
+        ("1", "Ubica las perforaciones", "Cuenta columnas (letras) y filas (números)\ndesde la esquina A1 y marca con plumón\ndónde va cada pieza."),
+        ("2", "Mete las piezas por su lado", "De las más bajas a las más altas:\nresistencias, diodo, cerámicos, LED,\nheaders, electrolíticos y bornas."),
+        ("3", "Une por el lado del COBRE", "Cada línea de color es una unión: une\ncon soldadura todas las perforaciones\npor las que pasa, y nada más."),
+        ("4", "Líneas gruesas = corriente", "GND, +5V y +6V: con alambre de cobre\ndesnudo. En servos usa 18 AWG en el +6V\n(AC14 → columna Z → fila 31) y en su GND\n(AC16 → columna AB → fila 32)."),
+        ("5", "Cables aislados (rojo)", "Por el lado de las piezas, de círculo\nrojo a círculo rojo. El cable 1 termina\ndebajo de la ESP32: suéldalo pegado a\nla placa antes de montar el módulo."),
+        ("6", "Revisa con multímetro, sin las ESP32", "Dos uniones que no se tocan en el dibujo\nNO deben dar continuidad; revisa sobre todo\n+6V contra GND y contra S1 a S8, y +5V\ncontra GND (un pitido corto es el capacitor)."),
     ]
     for i, (num, tit, txt) in enumerate(pasos):
-        x = 14 + (i % 3) * 86.0
-        y = y0 + 14.0 + (i // 3) * 19.0
+        x = 14 + (i % 3) * 73.5
+        y = y0 + 13.0 + (i // 3) * 20.5
         h.circ(x + 3, y + 0.2, 2.8, "#1565c0")
         h.t(x + 3, y + 1.3, num, 3.0, "#ffffff", "middle", 700)
-        h.t(x + 8, y + 1.0, tit, 2.9, TXT, weight=700)
-        h.t(x + 8, y + 5.0, txt, 2.35, MUTE)
+        h.t(x + 8, y + 1.0, tit, 2.75, TXT, weight=700)
+        h.t(x + 8, y + 4.9, txt, 2.2, MUTE)
     svg = os.path.join(HW, "guia_perforada.svg")
     open(svg, "w").write(h.svg())
     png = svg[:-4] + ".png"

@@ -1,0 +1,78 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><style>
+:root{--ink:#1f2328;--mute:#5b6573;--line:#d8dee4;--head:#f3f5f7}
+*{box-sizing:border-box}body{margin:0;background:#fff;color:var(--ink);font-family:Inter,"DejaVu Sans",sans-serif;font-size:15px;line-height:1.35}
+.page{width:1760px;padding:32px 36px 26px}
+td.r{color:var(--mute);font-size:13.5px;width:34%}
+h1{font-size:30px;margin:0 0 4px;letter-spacing:-.3px}.sub{color:var(--mute);margin:0 0 20px;font-size:15.5px}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:24px;align-items:start}
+.card{border:1px solid var(--line);border-radius:10px;overflow:hidden;margin-bottom:20px}
+.card h2{margin:0;padding:10px 14px;font-size:18px;color:#fff}.card h2 small{font-weight:500;opacity:.92;font-size:13.5px;margin-left:8px}
+table{width:100%;border-collapse:collapse}td,th{padding:6px 12px;text-align:left;vertical-align:top;border-top:1px solid var(--line)}
+th{background:var(--head);font-size:12px;text-transform:uppercase;letter-spacing:.4px;color:var(--mute);border-top:none}
+td.p{font-weight:700;text-align:center;white-space:nowrap;font-variant-numeric:tabular-nums}th.p{text-align:center}
+td.g{font-weight:700;white-space:nowrap}td.n{color:var(--mute);font-size:13.5px}
+.pi{background:#ad1457}.a{background:#1565c0}.b{background:#2e7d32}
+.tag{display:inline-block;border-radius:5px;padding:0 6px;font-size:11.5px;font-weight:700;margin-left:6px;vertical-align:1px}
+.sal{background:#e3f2fd;color:#0d47a1}.ent{background:#f3e5f5;color:#6a1b9a}.pow{background:#fce4ec;color:#ad1457}.gnd{background:#eceff1;color:#263238}
+.foot{color:var(--mute);font-size:13.5px;padding:9px 14px;border-top:1px solid var(--line);background:#fbfcfd}
+code{font-family:"DejaVu Sans Mono",monospace;font-size:13px;background:#eef1f4;border-radius:4px;padding:1px 5px}
+</style></head><body><div class="page">
+<h1>Rover: tabla de conexiones de la Raspberry Pi y de las dos ESP32</h1>
+<p class="sub">Los números de pin de las ESP32 son los del módulo DevKit V1 de 30 pines (1 a 15 de un lado, 16 a 30 del otro). Los de la Raspberry Pi son los pines físicos del conector de 40. Sale del mismo diseño que el esquemático y coincide con el firmware.</p>
+<div class="cols"><div>
+<div class="card"><h2 class="pi">Raspberry Pi 5 <small>por su HAT de bornas · 2 UART a 115200 baudios, 3.3 V</small></h2><table>
+<tr><th class="p">Pin</th><th>Función</th><th>Señal</th><th>Va a</th><th>Recorrido</th></tr>
+<tr><td class="p">2 y 4</td><td class="g">5V</td><td>alimentación</td><td>+ del step-down de 5 V</td><td class="r">Cable 18 AWG o más. TVS SA5.0A entre 5V y GND, con la banda al 5V.</td></tr>
+<tr><td class="p">6</td><td class="g">GND</td><td>GND</td><td>J9 de tracción, tornillo GND</td><td class="r">Referencia del UART de ESP32-A y − del step-down.</td></tr>
+<tr><td class="p">7</td><td class="g">GPIO4 = TXD2</td><td>TXD2</td><td>J9 de tracción, tornillo TXD2</td><td class="r">sale de la Pi → R13 de 1k → ESP32-A pin 11 (GPIO14, RX de la ESP32)</td></tr>
+<tr><td class="p">29</td><td class="g">GPIO5 = RXD2</td><td>RXD2</td><td>J9 de tracción, tornillo RXD2</td><td class="r">entra a la Pi → R14 de 1k → ESP32-A pin 10 (GPIO27, TX de la ESP32)</td></tr>
+<tr><td class="p">32</td><td class="g">GPIO12 = TXD4</td><td>TXD4</td><td>J9 de servos, tornillo TXD4</td><td class="r">sale de la Pi → R15 de 1k → ESP32-B pin 28 (GPIO15, RX de la ESP32)</td></tr>
+<tr><td class="p">33</td><td class="g">GPIO13 = RXD4</td><td>RXD4</td><td>J9 de servos, tornillo RXD4</td><td class="r">entra a la Pi → R16 de 1k → ESP32-B pin 27 (GPIO2, TX de la ESP32)</td></tr>
+<tr><td class="p">34</td><td class="g">GND</td><td>GND</td><td>J9 de servos, tornillo GND</td><td class="r">Referencia del UART de ESP32-B.</td></tr>
+</table><div class="foot">En <code>/boot/firmware/config.txt</code>: <code>dtoverlay=uart2-pi5</code> (ESP32-A, <code>/dev/ttyAMA2</code>) y <code>dtoverlay=uart4-pi5</code> (ESP32-B, <code>/dev/ttyAMA4</code>). El TX de un lado va al RX del otro; cada línea lleva 1k en serie en la tarjeta. La Pi no alimenta a las ESP32: cada tarjeta recibe sus 5 V del step-down por J5.</div></div>
+<div class="card"><h2 class="b">ESP32-B · tarjeta de servos <small>U3 · 8 servos, batería y UART4</small></h2><table>
+<tr><th class="p">Pin</th><th>GPIO</th><th>Qué es</th><th>Va a (en la tarjeta)</th><th>Destino final</th></tr>
+<tr><td class="p">4</td><td class="g">GPIO34<span class="tag ent">entrada</span></td><td>voltaje de la batería (ADC)</td><td>J2, tornillo +BAT</td><td class="n">divisor R22 (100k) y R23 (27k): 12.6 V llegan como 2.68 V</td></tr>
+<tr><td class="p">14</td><td class="g">GND<span class="tag gnd">GND</span></td><td>GND</td><td>GND de la tarjeta</td><td class="n"></td></tr>
+<tr><td class="p">15</td><td class="g">VIN<span class="tag pow">5 V</span></td><td>alimentación 5 V</td><td>D6 (1N5819) ← J5, tornillo +5V</td><td class="n">del step-down de 5 V</td></tr>
+<tr><td class="p">16</td><td class="g">GPIO23<span class="tag sal">salida</span></td><td>señal del servo 1</td><td>J31 (S1), pin SIG</td><td class="n">Dirección DI</td></tr>
+<tr><td class="p">17</td><td class="g">GPIO22<span class="tag sal">salida</span></td><td>señal del servo 2</td><td>J32 (S2), pin SIG</td><td class="n">Dirección DD</td></tr>
+<tr><td class="p">20</td><td class="g">GPIO21<span class="tag sal">salida</span></td><td>señal del servo 3</td><td>J33 (S3), pin SIG</td><td class="n">Dirección TI</td></tr>
+<tr><td class="p">21</td><td class="g">GPIO19<span class="tag sal">salida</span></td><td>señal del servo 4</td><td>J34 (S4), pin SIG</td><td class="n">Dirección TD</td></tr>
+<tr><td class="p">22</td><td class="g">GPIO18<span class="tag sal">salida</span></td><td>señal del servo 5</td><td>J35 (S5), pin SIG</td><td class="n">Brazo base</td></tr>
+<tr><td class="p">24</td><td class="g">GPIO17<span class="tag sal">salida</span></td><td>señal del servo 6</td><td>J36 (S6), pin SIG</td><td class="n">Brazo hombro</td></tr>
+<tr><td class="p">25</td><td class="g">GPIO16<span class="tag sal">salida</span></td><td>señal del servo 7</td><td>J37 (S7), pin SIG</td><td class="n">Brazo pinza</td></tr>
+<tr><td class="p">26</td><td class="g">GPIO4<span class="tag sal">salida</span></td><td>señal del servo 8</td><td>J38 (S8), pin SIG</td><td class="n">Brazo codo/muñeca</td></tr>
+<tr><td class="p">27</td><td class="g">GPIO2<span class="tag sal">salida</span></td><td>UART TX (hacia la Pi)</td><td>R16 de 1k → J9, tornillo RXD4</td><td class="n">Raspberry Pi pin 33 (GPIO13 = RXD4)</td></tr>
+<tr><td class="p">28</td><td class="g">GPIO15<span class="tag ent">entrada</span></td><td>UART RX (hacia la Pi)</td><td>R15 de 1k → J9, tornillo TXD4</td><td class="n">Raspberry Pi pin 32 (GPIO12 = TXD4)</td></tr>
+<tr><td class="p">29</td><td class="g">GND<span class="tag gnd">GND</span></td><td>GND</td><td>GND de la tarjeta</td><td class="n"></td></tr>
+</table><div class="foot">Libres (sin conectar): EN, GPIO36, GPIO39, GPIO35, GPIO32, GPIO33, GPIO25, GPIO26, GPIO27, GPIO14, GPIO12, GPIO13, GPIO1, GPIO3, GPIO5, 3V3. Los servos se alimentan de J6 (6 V), no de la ESP32. GPIO2 también enciende el LED azul del módulo.</div></div>
+</div><div>
+<div class="card"><h2 class="a">ESP32-A · tarjeta de tracción <small>U2 · 3 L298N, 6 encoders y UART2</small></h2><table>
+<tr><th class="p">Pin</th><th>GPIO</th><th>Qué es</th><th>Va a (en la tarjeta)</th><th>Destino final</th></tr>
+<tr><td class="p">2</td><td class="g">GPIO36<span class="tag ent">entrada</span></td><td>canal A del encoder M1</td><td>J7, tornillo A1</td><td class="n">Delantero Izq; baja de 5 V a 3.3 V con R1 (10k) y R7 (20k)</td></tr>
+<tr><td class="p">3</td><td class="g">GPIO39<span class="tag ent">entrada</span></td><td>canal A del encoder M2</td><td>J7, tornillo A2</td><td class="n">Delantero Der; baja de 5 V a 3.3 V con R2 (10k) y R8 (20k)</td></tr>
+<tr><td class="p">4</td><td class="g">GPIO34<span class="tag ent">entrada</span></td><td>canal A del encoder M3</td><td>J7, tornillo A3</td><td class="n">Medio Izq; baja de 5 V a 3.3 V con R3 (10k) y R9 (20k)</td></tr>
+<tr><td class="p">5</td><td class="g">GPIO35<span class="tag ent">entrada</span></td><td>canal A del encoder M4</td><td>J8, tornillo A4</td><td class="n">Medio Der; baja de 5 V a 3.3 V con R4 (10k) y R10 (20k)</td></tr>
+<tr><td class="p">6</td><td class="g">GPIO32<span class="tag ent">entrada</span></td><td>canal A del encoder M5</td><td>J8, tornillo A5</td><td class="n">Trasero Izq; baja de 5 V a 3.3 V con R5 (10k) y R11 (20k)</td></tr>
+<tr><td class="p">7</td><td class="g">GPIO33<span class="tag ent">entrada</span></td><td>canal A del encoder M6</td><td>J8, tornillo A6</td><td class="n">Trasero Der; baja de 5 V a 3.3 V con R6 (10k) y R12 (20k)</td></tr>
+<tr><td class="p">10</td><td class="g">GPIO27<span class="tag sal">salida</span></td><td>UART TX (hacia la Pi)</td><td>R14 de 1k → J9, tornillo RXD2</td><td class="n">Raspberry Pi pin 29 (GPIO5 = RXD2)</td></tr>
+<tr><td class="p">11</td><td class="g">GPIO14<span class="tag ent">entrada</span></td><td>UART RX (hacia la Pi)</td><td>R13 de 1k → J9, tornillo TXD2</td><td class="n">Raspberry Pi pin 7 (GPIO4 = TXD2)</td></tr>
+<tr><td class="p">13</td><td class="g">GPIO13<span class="tag sal">salida</span></td><td>habilita los 6 motores</td><td>tornillo EN de J41, J42, J43</td><td class="n">va a ENA y ENB de cada L298N (cable en Y); R21 de 10k a GND los deja apagados al arrancar</td></tr>
+<tr><td class="p">14</td><td class="g">GND<span class="tag gnd">GND</span></td><td>GND</td><td>GND de la tarjeta</td><td class="n"></td></tr>
+<tr><td class="p">15</td><td class="g">VIN<span class="tag pow">5 V</span></td><td>alimentación 5 V</td><td>D5 (1N5819) ← J5, tornillo +5V</td><td class="n">del step-down de 5 V</td></tr>
+<tr><td class="p">16</td><td class="g">GPIO23<span class="tag sal">salida</span></td><td>IN1 del L298N #1</td><td>J41, tornillo IN1</td><td class="n">motor A = M1 (Delantero Izq)</td></tr>
+<tr><td class="p">17</td><td class="g">GPIO22<span class="tag sal">salida</span></td><td>IN2 del L298N #1</td><td>J41, tornillo IN2</td><td class="n">motor A = M1 (Delantero Izq)</td></tr>
+<tr><td class="p">18</td><td class="g">GPIO1<span class="tag sal">salida</span></td><td>IN3 del L298N #1</td><td>J41, tornillo IN3</td><td class="n">motor B = M2 (Delantero Der)</td></tr>
+<tr><td class="p">20</td><td class="g">GPIO21<span class="tag sal">salida</span></td><td>IN4 del L298N #1</td><td>J41, tornillo IN4</td><td class="n">motor B = M2 (Delantero Der)</td></tr>
+<tr><td class="p">21</td><td class="g">GPIO19<span class="tag sal">salida</span></td><td>IN1 del L298N #2</td><td>J42, tornillo IN1</td><td class="n">motor A = M3 (Medio Izq)</td></tr>
+<tr><td class="p">22</td><td class="g">GPIO18<span class="tag sal">salida</span></td><td>IN2 del L298N #2</td><td>J42, tornillo IN2</td><td class="n">motor A = M3 (Medio Izq)</td></tr>
+<tr><td class="p">23</td><td class="g">GPIO5<span class="tag sal">salida</span></td><td>IN3 del L298N #2</td><td>J42, tornillo IN3</td><td class="n">motor B = M4 (Medio Der)</td></tr>
+<tr><td class="p">24</td><td class="g">GPIO17<span class="tag sal">salida</span></td><td>IN4 del L298N #2</td><td>J42, tornillo IN4</td><td class="n">motor B = M4 (Medio Der)</td></tr>
+<tr><td class="p">25</td><td class="g">GPIO16<span class="tag sal">salida</span></td><td>IN1 del L298N #3</td><td>J43, tornillo IN1</td><td class="n">motor A = M5 (Trasero Izq)</td></tr>
+<tr><td class="p">26</td><td class="g">GPIO4<span class="tag sal">salida</span></td><td>IN2 del L298N #3</td><td>J43, tornillo IN2</td><td class="n">motor A = M5 (Trasero Izq)</td></tr>
+<tr><td class="p">27</td><td class="g">GPIO2<span class="tag sal">salida</span></td><td>IN3 del L298N #3</td><td>J43, tornillo IN3</td><td class="n">motor B = M6 (Trasero Der)</td></tr>
+<tr><td class="p">28</td><td class="g">GPIO15<span class="tag sal">salida</span></td><td>IN4 del L298N #3</td><td>J43, tornillo IN4</td><td class="n">motor B = M6 (Trasero Der)</td></tr>
+<tr><td class="p">29</td><td class="g">GND<span class="tag gnd">GND</span></td><td>GND</td><td>GND de la tarjeta</td><td class="n"></td></tr>
+</table><div class="foot">Libres (sin conectar): EN, GPIO25, GPIO26, GPIO12, GPIO3, 3V3. GPIO12 debe quedar libre (en HIGH al encender no arranca). GPIO1 es el TX0 del USB: no uses Serial.print() con los motores conectados.</div></div>
+</div></div></div></body></html>
