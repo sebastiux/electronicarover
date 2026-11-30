@@ -2,7 +2,7 @@ Genmitsu Cubiko - CAM y simulacion de la tarjeta rover_traccion (96 x 110 mm, UN
 UNA sola herramienta: fresa plana de 1.0 mm (aislamiento a 0.12 mm, barrenos y contorno)
 
 Pads: 113   cables por arriba: 4   taladros: 125
-Piezas de cobre tras el fresado: 52
+Piezas de cobre tras el fresado: 74
 CORTOS: 0
 REDES ABIERTAS: 0
 
@@ -13,7 +13,7 @@ CABLES POR ARRIBA:
   W4   +5V        (76.7, 98.8) -> (29.6, 98.8)  47 mm
 
 TRABAJOS (en este orden, sin voltear la placa):
-  fresa1mm_todo.nc                          101.9 min   corte    9967 mm   bajadas 455
-  Tiempo total de maquina estimado: 102 min (sin cambios de herramienta ni mapa de alturas)
+  fresa1mm_todo.nc                          100.1 min   corte    9763 mm   bajadas 447
+  Tiempo total de maquina estimado: 100 min (sin cambios de herramienta ni mapa de alturas)
 
 RESULTADO: OK - el fresado deja todas las redes completas y sin cortos

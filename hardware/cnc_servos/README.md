@@ -6,7 +6,7 @@
 
 ## Reglas de diseño
 
-Las mismas que la tarjeta de tracción (`../cnc_traccion/README.md`): aislamiento de **2.0 mm** para fresar con la fresa de 1.0 mm en **2 pasadas por lado**, pistas sin cambio de ancho, relleno en los huecos que dejarían tiras sueltas, 2 mm libres en la orilla y barrenos de **1.0, 1.3, 1.5 y 3.2 mm**.
+Las mismas que la tarjeta de tracción (`../cnc_traccion/README.md`): aislamiento de **2.0 mm** para fresar con la fresa de 1.0 mm en **2 pasadas por lado**, pistas sin cambio de ancho, sin rellenos sueltos de cobre, 2 mm libres en la orilla y barrenos de **1.0, 1.3, 1.5 y 3.2 mm**.
 
 - **Lo que no puede llegar a 2.0 mm** (paso de 2.54 mm): pads vecinos de los headers y de los LED y los rieles V+ y GND que pasan por los headers de servo (**1.14 mm**); la pista que entra a un pin contra el pad vecino (**1.34 mm**); las pistas de pines vecinos de la ESP32 en sus primeros 2 a 10 mm (**1.54 mm**).
 - **Señales de servo en escalera:** cada pista se separa a 3.0 mm de su vecina en cuanto sale del pin y gira hacia su header en un nivel propio.

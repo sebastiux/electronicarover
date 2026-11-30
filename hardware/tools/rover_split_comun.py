@@ -39,7 +39,7 @@ PIN_SALIDA_CLR = 1.3       #   la pista que sale de un pin, contra el pad del pi
 PIN_PISTAS_CLR = 1.5       #   pistas que salen de pines vecinos: 1.54 mm hasta que se separan
 PASO = 1.0 + CLR           # paso entre carriles de pistas de 1.0 mm
 BORDE = 2.0                # ningun cobre (pistas ni plano) a menos de 2 mm de la orilla
-ANTI_TIRAS = True          # rellena los huecos de mas de 2 fresas, que dejarian tiras sueltas (anti_tiras.py)
+ANTI_TIRAS = False        # sin relleno anti-tiras: dejaba "burbujas" de cobre y cortes de mas
 # reglas extra de DRC (nombre, minimo en mm, condicion): lo que a paso de 2.54 mm no puede crecer
 REGLAS_DRC = [
     ("pads de una misma pieza", PAD_FILA_CLR, "A.Type == 'Pad' && B.Type == 'Pad' && A.Parent == B.Parent"),
@@ -63,6 +63,7 @@ PAD_MIN = 2.2              # pads de 2.2 mm donde el paso lo permite (anillo de 
 PAD_GAP = 1.14             # entre pads de una fila a 2.54 mm: 1.14 mm libres, mas que la fresa de 1 mm
 PAD_OVAL = True            # en paso de 2.54: pads ovalados 1.4 mm a lo largo de la fila x 2.2 mm
 ZONE_FULL = True           # pads unidos al plano de GND sin rayos de alivio termico
+ZONE_MIN = 2.0             # el plano solo entra donde caben 2 mm de cobre: sin lenguetas ni "burbujas"
 # Barrenos de las borneras, abiertos para las genericas que si se consiguen (el pad no cambia):
 #  - paso 3.5 mm (Phoenix PT 1,5 pide 1.2 para su pin de 0.9; la KF350 trae pin plano de hasta
 #    ~1.15 mm de diagonal): 1.3 mm, anillo de 0.53 mm.

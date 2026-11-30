@@ -10,7 +10,7 @@ Esta versión reparte el controlador en **2 tarjetas de una sola cara** (cobre s
 - **Raspberry Pi 5:** coordina a las 2 ESP32. Va aparte, con un **HAT de bornas** (header hembra 2x20 sobre el GPIO). De ahí sale un cable de 3 hilos a la borna `PI` (J9) de cada tarjeta.
 - **ESP32:** van en headers hembra 1x15, como antes. El firmware no cambia de pines.
 - **Una sola fresa de 1.0 mm** para aislar, en **2 pasadas por lado**, con cualquier programa (LPKF CircuitPro, FlatCAM o el G-code de aquí). Las dos caben en placas de 10 × 15 cm.
-- **Reglas en las 2 tarjetas:** aislamiento de **2.0 mm** (el doble de la fresa), pistas de 1.0 mm o más, relleno de cobre en los huecos que dejarían tiras sueltas, 2 mm libres en la orilla y barrenos de solo 1.0, 1.3, 1.5 y 3.2 mm. Junto a los pines a 2.54 mm el hueco no puede llegar a 2.0: queda en 1.14 mm entre pads vecinos, 1.34 mm entre una pista y el pad vecino y 1.54 mm entre pistas de pines vecinos. Lo revisan `tools/verifica_espacios.py` y `tools/sim_cam_union.py`.
+- **Reglas en las 2 tarjetas:** aislamiento de **2.0 mm** (el doble de la fresa), pistas de 1.0 mm o más, sin rellenos sueltos de cobre (el plano de GND solo entra donde caben 2 mm), 2 mm libres en la orilla y barrenos de solo 1.0, 1.3, 1.5 y 3.2 mm. Junto a los pines a 2.54 mm el hueco no puede llegar a 2.0: queda en 1.14 mm entre pads vecinos, 1.34 mm entre una pista y el pad vecino y 1.54 mm entre pistas de pines vecinos. Lo revisan `tools/verifica_espacios.py` y `tools/sim_cam_union.py`.
 
 ## Diagrama de conexiones
 

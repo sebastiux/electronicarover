@@ -2,14 +2,14 @@ Genmitsu Cubiko - CAM y simulacion de la tarjeta rover_servos (74 x 100 mm, UNA 
 UNA sola herramienta: fresa plana de 1.0 mm (aislamiento a 0.12 mm, barrenos y contorno)
 
 Pads: 87   cables por arriba: 0   taladros: 91
-Piezas de cobre tras el fresado: 41
+Piezas de cobre tras el fresado: 52
 CORTOS: 0
 REDES ABIERTAS: 0
 
 CABLES POR ARRIBA:
 
 TRABAJOS (en este orden, sin voltear la placa):
-  fresa1mm_todo.nc                           56.3 min   corte    5255 mm   bajadas 262
-  Tiempo total de maquina estimado: 56 min (sin cambios de herramienta ni mapa de alturas)
+  fresa1mm_todo.nc                           55.4 min   corte    5182 mm   bajadas 244
+  Tiempo total de maquina estimado: 55 min (sin cambios de herramienta ni mapa de alturas)
 
 RESULTADO: OK - el fresado deja todas las redes completas y sin cortos

@@ -714,7 +714,7 @@ def build_pcb(comps, netnames, assignments, route=False):
         for (x, y) in pts:
             ol.Append(FromMM(x + OX), FromMM(y + OY))
         z.SetLocalClearance(FromMM(clearance))
-        z.SetMinThickness(FromMM(0.3))
+        z.SetMinThickness(FromMM(getattr(D, "ZONE_MIN", 0.3)))
         z.SetThermalReliefGap(FromMM(0.5))
         z.SetThermalReliefSpokeWidth(FromMM(0.8))
         z.SetPadConnection(pcbnew.ZONE_CONNECTION_FULL if getattr(D, "ZONE_FULL", False) else pcbnew.ZONE_CONNECTION_THERMAL)

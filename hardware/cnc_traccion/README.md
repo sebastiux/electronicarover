@@ -14,7 +14,7 @@
   - la pista que entra a un pin, contra el pad del pin vecino: **1.34 mm** en los headers y **1.8 mm** en las bornas de 3.5 mm;
   - pistas que salen de pines vecinos de la ESP32: **1.54 mm** en el tramo en que van juntas (de 4 a 13 mm); en cuanto pueden se abren a 2.0 mm.
 - **Todo el GND va en pistas**, además del plano: un anillo por la orilla de arriba, la derecha y abajo une J5, J9, los encoders y los L298N.
-- **Sin tiras sueltas:** los huecos de más de 2 mm donde no entra el plano de GND llevan un relleno de cobre unido a una red vecina (`tools/anti_tiras.py`). En KiCad se ve como cobre extra junto a algunas pistas.
+- **Sin rellenos sueltos ("burbujas"):** el cobre que no es pista ni plano de GND no lleva relleno, así el contorno a fresar es solo el de las pistas. El plano de GND entra únicamente donde caben 2 mm de cobre. Entre algunas pistas queda una tira de cobre sin conexión: no estorba.
 - **Orilla:** ningún cobre a menos de 2 mm del borde.
 - **Barrenos:** solo 4 medidas: **1.0, 1.3, 1.5 y 3.2 mm**.
 
