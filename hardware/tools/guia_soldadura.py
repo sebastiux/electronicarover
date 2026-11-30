@@ -103,8 +103,32 @@ def etiqueta(net):
             "VBAT_F": "+BAT", "SERVO_V": "+6V"}.get(net, net)
 
 
-def tarjeta(h, v, ox, oy):
-    """Dibuja la tarjeta `v` con su esquina superior izquierda en (ox, oy) de la hoja."""
+PASO = {"MountingHole": 0, "ESP32": 6, "TerminalBlock": 8, "Servo_Header": 6, "R_Axial": 2, "C_Disc": 4, "CP_Radial": 7,
+        "D_DO": 3, "LED": 5}
+
+
+def tarjeta(h, v, ox, oy, paso=None):
+    """Dibuja la tarjeta `v` con su esquina superior izquierda en (ox, oy) de la hoja.
+    Con `paso`: lo de pasos anteriores va atenuado, lo de ese paso a todo color y lo que falta no se dibuja."""
+    est = [None, 0]
+
+    def abre(st):
+        cierra()
+        est[0], est[1] = st, len(h.o)
+
+    def cierra():
+        st, i = est
+        est[0] = None
+        if paso is None or st is None or st == 0 or st == paso:
+            return
+        if st > paso:
+            del h.o[i:]
+        else:
+            h.o[i:] = ['<g opacity="0.3">'] + h.o[i:] + ["</g>"]
+
+    def paso_de(lib):
+        return next((n for k, n in PASO.items() if (k in lib if k == "ESP32" else lib.startswith(k))), 0)
+
     b = pcbnew.LoadBoard(os.path.join(HW, "rover_%s" % v, "rover_%s.kicad_pcb" % v))
     bb = b.GetBoardEdgesBoundingBox()
     bw, bh = pcbnew.ToMM(bb.GetWidth()) - 0.1, pcbnew.ToMM(bb.GetHeight()) - 0.1
@@ -119,6 +143,7 @@ def tarjeta(h, v, ox, oy):
     for fp in fps:
         if "ESP32" not in str(fp.GetFPID().GetLibItemName()):
             continue
+        abre(6)
         ps = [mm(p.GetPosition()) for p in fp.Pads()]
         xs, ys = [p[0] for p in ps], [p[1] for p in ps]
         horiz = (max(xs) - min(xs)) > (max(ys) - min(ys))      # filas a lo largo de x
@@ -150,9 +175,11 @@ def tarjeta(h, v, ox, oy):
             for q in pts:
                 h.circ(X(q[0]), Y(q[1]), 0.75, "#cfd8dc")
         cuenta["Header hembra 1x15"] = 2
+    cierra()
     # ---- 2) piezas
     for fp in fps:
         ref, val, lib = fp.GetReference(), fp.GetValue(), str(fp.GetFPID().GetLibItemName())
+        abre(paso_de(lib))
         pads = {p.GetNumber(): (mm(p.GetPosition()), p.GetNetname()) for p in fp.Pads()}
         dx, dy = MUEVE[v].get(ref, (0, 0))
         if lib.startswith("MountingHole"):
@@ -272,6 +299,7 @@ def tarjeta(h, v, ox, oy):
             else:
                 h.t(X(cx) + S * 2.5 + 1.2, Y(cy) + 0.9, "%s LED %s" % (ref, nombre), 2.2, TXT, "start", 700, halo=True)
             cuenta["LED " + nombre] = 1
+    cierra()
     # ---- 3) puentes de alambre
     cab = os.path.join(HW, "cnc_%s" % v, "cables.csv")
     ncab = 0
@@ -279,6 +307,7 @@ def tarjeta(h, v, ox, oy):
         for row in list(csv.reader(open(cab), delimiter=";"))[1:]:
             if len(row) < 8:
                 continue
+            abre(1)
             nom, net = row[0], row[1]
             x1, y1, x2, y2 = map(float, row[2:6])
             h.line(X(x1), Y(y1), X(x2), Y(y2), ROJO, 1.1)
@@ -291,6 +320,7 @@ def tarjeta(h, v, ox, oy):
             else:
                 h.t(X(mx), Y(my) - 1.8, lab, 2.3, ROJO, "middle", 700, halo=True)
             ncab += 1
+    cierra()
     return bw, bh, cuenta, ncab
 
 
