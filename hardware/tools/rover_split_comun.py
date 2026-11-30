@@ -63,6 +63,7 @@ PAD_MIN = 2.2              # pads de 2.2 mm donde el paso lo permite (anillo de 
 PAD_GAP = 1.14             # entre pads de una fila a 2.54 mm: 1.14 mm libres, mas que la fresa de 1 mm
 PAD_OVAL = True            # en paso de 2.54: pads ovalados 1.4 mm a lo largo de la fila x 2.2 mm
 ZONE_FULL = True           # pads unidos al plano de GND sin rayos de alivio termico
+CHAFLAN = 1.0              # sin esquinas de 90 grados: cada una se cambia por un chaflan a 45 de 1 mm por lado
 ZONE_MIN = 2.0             # el plano solo entra donde caben 2 mm de cobre: sin lenguetas ni "burbujas"
 # Barrenos de las borneras, abiertos para las genericas que si se consiguen (el pad no cambia):
 #  - paso 3.5 mm (Phoenix PT 1,5 pide 1.2 para su pin de 0.9; la KF350 trae pin plano de hasta

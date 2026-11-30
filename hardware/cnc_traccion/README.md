@@ -15,6 +15,7 @@
   - pistas que salen de pines vecinos de la ESP32: **1.54 mm** en el tramo en que van juntas (de 4 a 13 mm); en cuanto pueden se abren a 2.0 mm.
 - **Todo el GND va en pistas**, además del plano: un anillo por la orilla de arriba, la derecha y abajo une J5, J9, los encoders y los L298N.
 - **Sin rellenos sueltos ("burbujas"):** el cobre que no es pista ni plano de GND no lleva relleno, así el contorno a fresar es solo el de las pistas. El plano de GND entra únicamente donde caben 2 mm de cobre. Entre algunas pistas queda una tira de cobre sin conexión: no estorba.
+- **Sin esquinas de 90°:** cada vuelta de pista lleva un chaflán a 45° de 1 mm. Solo quedan en ángulo recto las derivaciones en T y las entradas al centro de un pad.
 - **Orilla:** ningún cobre a menos de 2 mm del borde.
 - **Barrenos:** solo 4 medidas: **1.0, 1.3, 1.5 y 3.2 mm**.
 

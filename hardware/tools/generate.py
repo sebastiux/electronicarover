@@ -801,6 +801,61 @@ def cables_de_la_placa(board):
     return out
 
 
+def chaflanes(board, d):
+    """Cambia cada esquina de 90 grados de una pista de cobre (2 tramos de la misma red que se
+    juntan en un punto sin pad, via ni tercer tramo) por un chaflan a 45 grados de `d` mm por lado."""
+    import math
+    import pcbnew
+    hechos = 0
+    for _ in range(3):
+        segs = [t for t in board.GetTracks() if t.GetClass() != "PCB_VIA" and t.GetLayer() == pcbnew.B_Cu]
+        ocup = set()
+        for t in board.GetTracks():
+            if t.GetClass() == "PCB_VIA":
+                ocup.add((t.GetPosition().x, t.GetPosition().y))
+        for fp in board.GetFootprints():
+            for p in fp.Pads():
+                ocup.add((p.GetPosition().x, p.GetPosition().y))
+        nodo = {}
+        for t in segs:
+            for e in (0, 1):
+                q = t.GetStart() if e == 0 else t.GetEnd()
+                nodo.setdefault((q.x, q.y), []).append((t, e))
+        n = 0
+        for (x, y), lst in nodo.items():
+            if len(lst) != 2 or (x, y) in ocup:
+                continue
+            (t1, e1), (t2, e2) = lst
+            if t1.GetNetCode() != t2.GetNetCode() or t1 is t2:
+                continue
+            o1 = t1.GetEnd() if e1 == 0 else t1.GetStart()
+            o2 = t2.GetEnd() if e2 == 0 else t2.GetStart()
+            v1, v2 = (o1.x - x, o1.y - y), (o2.x - x, o2.y - y)
+            l1, l2 = math.hypot(*v1), math.hypot(*v2)
+            if l1 < 1 or l2 < 1:
+                continue
+            cs = (v1[0] * v2[0] + v1[1] * v2[1]) / (l1 * l2)
+            if cs < -0.2:                       # 135 grados o mas abierto: ya esta bien
+                continue
+            k = min(pcbnew.FromMM(d), 0.45 * l1, 0.45 * l2)
+            a = pcbnew.VECTOR2I(int(round(x + v1[0] / l1 * k)), int(round(y + v1[1] / l1 * k)))
+            c = pcbnew.VECTOR2I(int(round(x + v2[0] / l2 * k)), int(round(y + v2[1] / l2 * k)))
+            (t1.SetStart if e1 == 0 else t1.SetEnd)(a)
+            (t2.SetStart if e2 == 0 else t2.SetEnd)(c)
+            nt = pcbnew.PCB_TRACK(board)
+            nt.SetStart(a)
+            nt.SetEnd(c)
+            nt.SetWidth(min(t1.GetWidth(), t2.GetWidth()))
+            nt.SetLayer(pcbnew.B_Cu)
+            nt.SetNet(t1.GetNet())
+            board.Add(nt)
+            n += 1
+        hechos += n
+        if not n:
+            break
+    return hechos
+
+
 def quita_cables_sobrantes(board):
     """Quita los cables por arriba que no hacen falta (el router no ve los pre-trazados y
     puede duplicarlos): se prueba cada uno, del mas largo al mas corto, con la
@@ -942,6 +997,8 @@ def route_board(relaxed_pass=True):
         quita_cables_sobrantes(board)
         r.jumpers = cables_de_la_placa(board)      # incluye los cables pre-trazados
         label_jumpers(board, r.jumpers)
+    if getattr(D, "CHAFLAN", 0):
+        print("Esquinas de 90 grados achaflanadas: %d" % chaflanes(board, D.CHAFLAN))
     filler = pcbnew.ZONE_FILLER(board)
     filler.Fill(board.Zones())
     pcbnew.SaveBoard(pcb_path, board)
