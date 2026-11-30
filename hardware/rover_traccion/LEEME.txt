@@ -7,6 +7,7 @@ rover.pretty con ${KIPRJMOD}; las huellas estandar van embebidas en la PCB).
   Excepciones que fija el paso de 2.54 mm (reglas en el .kicad_dru): pads vecinos a 1.14 mm,
   pista junto al pad del pin vecino a 1.34 mm y pistas de pines vecinos a 1.54 mm.
 - Sin rellenos sueltos de cobre: solo pistas y el plano de GND, que entra donde caben 2 mm.
+- Ningun cobre a menos de 2 mm de la orilla.
 - Barrenos: solo 1.0, 1.3, 1.5 y 3.2 mm.
 - Cobre solo en B.Cu. Las pistas de F.Cu NO se fresan: son la guia de los cables aislados
   que van por arriba (W1..Wn, ver puentes_alambre.csv).
