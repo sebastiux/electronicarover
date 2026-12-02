@@ -31,6 +31,7 @@ import time
 import rover_link as R
 
 PORT = 8765
+WEB_PORT = 8080           # la app como pagina web: http://10.42.0.1:8080 (carpeta web/ junto a este archivo)
 DRIVE_TIMEOUT = 0.4
 
 
@@ -314,6 +315,22 @@ async def ciclo(rv):
                 await difunde(rv, rv.estado())
 
 
+def sirve_web():
+    """Sirve la carpeta web/ (la misma app, compilada para navegador) en un hilo aparte."""
+    import functools, http.server, os, threading
+    web = os.path.join(os.path.dirname(os.path.abspath(__file__)), "web")
+    if not os.path.isfile(os.path.join(web, "index.html")):
+        return False
+
+    class H(http.server.SimpleHTTPRequestHandler):
+        def log_message(self, *a):
+            pass
+
+    srv = http.server.ThreadingHTTPServer(("0.0.0.0", WEB_PORT), functools.partial(H, directory=web))
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    return True
+
+
 async def main():
     import websockets
     rv = Rover(sim="--sim" in sys.argv)
@@ -323,6 +340,8 @@ async def main():
 
     async with websockets.serve(h, "0.0.0.0", PORT, ping_interval=5, ping_timeout=5):
         print("Rover listo en ws://0.0.0.0:%d %s" % (PORT, "(SIMULADO)" if rv.sim else ""), flush=True)
+        if sirve_web():
+            print("Control en el navegador del celular: http://10.42.0.1:%d" % WEB_PORT, flush=True)
         if rv.err_a or rv.err_b:
             print("  aviso:", rv.err_a or "", rv.err_b or "", flush=True)
         await ciclo(rv)

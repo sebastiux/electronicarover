@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Animated, Easing, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Animated, Easing, Pressable, StyleSheet, Text as RNText, type TextProps, useWindowDimensions, View } from 'react-native';
 import { Joystick } from './Joystick';
 import type { Link, RoverState } from './useRover';
 
@@ -30,7 +30,14 @@ type Props = {
 
 type P = { x: number; y: number };
 
+// el tamano de letra del sistema no descuadra el tablero
+const Text = (p: TextProps) => <RNText allowFontScaling={false} {...p} />;
+
 export function Nav({ link, diag, state, armado, limite, cmd, onArma, onParo, onLimite, onStick }: Props) {
+  const { height: alto, width: ancho } = useWindowDimensions();
+  const chico = alto < 720; // pantallas bajas: todo mas compacto para que el joystick siempre quepa
+  const [hMando, setHMando] = useState(240);
+  const joy = Math.max(120, Math.min(230, hMando - 16, ancho - 170));
   const a = state?.a;
   const rpm = a?.ok ? a.rpm : [0, 0, 0, 0, 0, 0];
   const izq = (rpm[0] + rpm[2] + rpm[4]) / 3;
@@ -90,7 +97,7 @@ export function Nav({ link, diag, state, armado, limite, cmd, onArma, onParo, on
   };
 
   // ---- mapa: escala para que quepa todo el rastro (minimo 1 m de radio)
-  const MAPA = 190;
+  const MAPA = chico ? 104 : 190;
   const alcance = Math.max(1, ...rastro.map((q) => Math.max(Math.abs(q.x), Math.abs(q.y))), Math.abs(pose.current.x), Math.abs(pose.current.y)) * 1.15;
   const px = (q: P) => ({ left: MAPA / 2 + (q.x / alcance) * (MAPA / 2), top: MAPA / 2 - (q.y / alcance) * (MAPA / 2) });
   const yo = px(pose.current);
@@ -125,9 +132,11 @@ export function Nav({ link, diag, state, armado, limite, cmd, onArma, onParo, on
       {link !== 'conectado' && (
         <View style={st.aviso}>
           <Text style={st.avisoTxt}>BUSCANDO AL ROVER…</Text>
-          <Text style={[st.mini, { textAlign: 'center', marginTop: 4 }]}>
-            Conéctate al WiFi “Rover” y apaga los datos móviles.{'\n'}Se conecta solo, no cierres la app.
-          </Text>
+          {!chico && (
+            <Text style={[st.mini, { textAlign: 'center', marginTop: 4 }]}>
+              Conéctate al WiFi “Rover” y apaga los datos móviles.{'\n'}Se conecta solo, no cierres la app.
+            </Text>
+          )}
           {!!diag && <Text style={{ color: '#ff8a80', fontSize: 10, textAlign: 'center', marginTop: 6 }}>{diag}</Text>}
         </View>
       )}
@@ -135,11 +144,19 @@ export function Nav({ link, diag, state, armado, limite, cmd, onArma, onParo, on
       {/* ---------------- velocidad + mapa */}
       <View style={st.medio}>
         <View style={st.velBox}>
-          <Text style={st.velNum}>{Math.abs(vel).toFixed(2)}</Text>
+          <Text style={[st.velNum, chico && { fontSize: 34 }]}>{Math.abs(vel).toFixed(2)}</Text>
           <Text style={st.mini}>m/s {vel < -0.01 ? '· REVERSA' : ''}</Text>
-          <Text style={[st.dato, { marginTop: 10 }]}>{Math.abs((izq + der) / 2).toFixed(0)} <Text style={st.mini}>rpm</Text></Text>
-          <Text style={st.dato}>{rumbo.toFixed(0)}° <Text style={st.mini}>rumbo</Text></Text>
-          <Text style={st.dato}>{pose.current.dist.toFixed(1)} <Text style={st.mini}>m</Text></Text>
+          <View style={chico ? { flexDirection: 'row', gap: 10, marginTop: 2 } : { marginTop: 10 }}>
+            {[
+              [Math.abs((izq + der) / 2).toFixed(0), 'rpm'],
+              [rumbo.toFixed(0) + '°', 'rumbo'],
+              [pose.current.dist.toFixed(1), 'm'],
+            ].map(([v, u]) => (
+              <Text key={u} style={[st.dato, chico && { fontSize: 14 }]}>
+                {v} <Text style={st.mini}>{u}</Text>
+              </Text>
+            ))}
+          </View>
         </View>
 
         <Pressable onLongPress={reinicia} style={[st.mapa, { width: MAPA, height: MAPA, borderRadius: MAPA / 2 }]}>
@@ -153,14 +170,14 @@ export function Nav({ link, diag, state, armado, limite, cmd, onArma, onParo, on
             <View key={i} pointerEvents="none" style={[st.pto, px(q), { opacity: 0.25 + (0.75 * i) / rastro.length }]} />
           ))}
           <View pointerEvents="none" style={[st.yo, { left: yo.left - 7, top: yo.top - 9, transform: [{ rotate: `${rumbo}deg` }] }]} />
-          <Text style={st.escala}>{alcance.toFixed(1)} m · mantén para reiniciar</Text>
+          <Text style={st.escala}>{alcance.toFixed(1)} m{chico ? '' : ' · mantén para reiniciar'}</Text>
         </Pressable>
       </View>
 
       {/* ---------------- ruedas */}
-      <View style={st.ruedas}>
+      <View style={[st.ruedas, chico && { marginTop: 4, marginBottom: 2 }]}>
         {[0, 1].map((lado) => (
-          <View key={lado} style={{ flex: 1, gap: 4 }}>
+          <View key={lado} style={{ flex: 1, gap: chico ? 1 : 4 }}>
             {[0, 2, 4].map((f) => {
               const i = f + lado;
               const bloq = !!a && (a.bloq & (1 << i)) !== 0;
@@ -179,23 +196,23 @@ export function Nav({ link, diag, state, armado, limite, cmd, onArma, onParo, on
           </View>
         ))}
       </View>
-      <Text style={[st.mini, { textAlign: 'center' }]}>ORDEN  IZQ {cmd.l}  ·  DER {cmd.r}  rpm</Text>
+      {!chico && <Text style={[st.mini, { textAlign: 'center' }]}>ORDEN  IZQ {cmd.l}  ·  DER {cmd.r}  rpm</Text>}
 
       {/* ---------------- modos */}
-      <View style={[st.fila, { paddingHorizontal: 14, marginTop: 8 }]}>
+      <View style={[st.fila, { paddingHorizontal: 14, marginTop: chico ? 2 : 8 }]}>
         {MODOS.map((m) => {
           const on = limite === m.rpm;
           return (
-            <Pressable key={m.id} onPress={() => onLimite(m.rpm)} style={[st.modo, on && { borderColor: N, backgroundColor: 'rgba(0,229,255,0.14)' }]}>
+            <Pressable key={m.id} onPress={() => onLimite(m.rpm)} style={[st.modo, chico && { paddingVertical: 3 }, on && { borderColor: N, backgroundColor: 'rgba(0,229,255,0.14)' }]}>
               <Text style={[st.modoTxt, on && { color: N }]}>{m.id}</Text>
-              <Text style={st.mini}>{m.rpm} rpm</Text>
+              {!chico && <Text style={st.mini}>{m.rpm} rpm</Text>}
             </Pressable>
           );
         })}
       </View>
 
       {/* ---------------- mando */}
-      <View style={st.mando}>
+      <View style={st.mando} onLayout={(e) => setHMando(e.nativeEvent.layout.height)}>
         <Pressable
           onPress={() => onArma(!armado)}
           disabled={link !== 'conectado' || !a?.ok || !!state?.test}
@@ -206,9 +223,9 @@ export function Nav({ link, diag, state, armado, limite, cmd, onArma, onParo, on
         <View style={{ alignItems: 'center', justifyContent: 'center' }}>
           <Animated.View
             pointerEvents="none"
-            style={[st.halo, { opacity: armado ? pulso.interpolate({ inputRange: [0, 1], outputRange: [0.15, 0.6] }) : 0.08, transform: [{ scale: pulso.interpolate({ inputRange: [0, 1], outputRange: [1, 1.08] }) }] }]}
+            style={[st.halo, { width: joy + 18, height: joy + 18, borderRadius: joy }, { opacity: armado ? pulso.interpolate({ inputRange: [0, 1], outputRange: [0.15, 0.6] }) : 0.08, transform: [{ scale: pulso.interpolate({ inputRange: [0, 1], outputRange: [1, 1.08] }) }] }]}
           />
-          <Joystick size={220} disabled={!armado} onMove={onStick} color={N} />
+          <Joystick size={joy} disabled={!armado} onMove={onStick} color={N} />
         </View>
         <Pressable onPress={onParo} style={[st.lat, { borderColor: '#ff1744', backgroundColor: 'rgba(255,23,68,0.18)' }]}>
           <Text style={[st.latTxt, { color: '#ff1744' }]}>PARO</Text>
@@ -221,9 +238,9 @@ export function Nav({ link, diag, state, armado, limite, cmd, onArma, onParo, on
 const st = StyleSheet.create({
   root: { flex: 1, backgroundColor: BG },
   rej: { position: 'absolute', backgroundColor: 'rgba(0,229,255,0.06)' },
-  aviso: { marginHorizontal: 14, marginTop: 8, padding: 10, borderWidth: 1, borderColor: '#ffab00', backgroundColor: 'rgba(255,171,0,0.08)' },
+  aviso: { marginHorizontal: 14, marginTop: 4, padding: 5, borderWidth: 1, borderColor: '#ffab00', backgroundColor: 'rgba(255,171,0,0.08)' },
   avisoTxt: { color: '#ffab00', fontWeight: '800', letterSpacing: 3, textAlign: 'center' },
-  top: { flexDirection: 'row', paddingHorizontal: 14, paddingTop: 10 },
+  top: { flexDirection: 'row', paddingHorizontal: 14, paddingTop: 6 },
   mini: { color: '#5f8aa3', fontSize: 10, letterSpacing: 1.5, fontWeight: '700' },
   batRiel: { width: 90, height: 6, borderWidth: 1, borderColor: N, marginTop: 4 },
   batLleno: { height: '100%' },
@@ -246,14 +263,14 @@ const st = StyleSheet.create({
     borderRightColor: 'transparent',
     borderBottomColor: '#ffffff',
   },
-  escala: { position: 'absolute', bottom: 18, color: '#5f8aa3', fontSize: 8, letterSpacing: 1 },
+  escala: { position: 'absolute', bottom: 10, color: '#5f8aa3', fontSize: 8, letterSpacing: 1 },
   ruedas: { flexDirection: 'row', gap: 10, paddingHorizontal: 14, marginTop: 10, marginBottom: 6 },
   fila: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   barra: { flex: 1, height: 8, backgroundColor: 'rgba(0,229,255,0.08)', borderWidth: 1, borderColor: 'rgba(0,229,255,0.25)' },
   modo: { flex: 1, borderWidth: 1, borderColor: 'rgba(0,229,255,0.25)', paddingVertical: 7, alignItems: 'center', transform: [{ skewX: '-10deg' }] },
   modoTxt: { color: '#5f8aa3', fontWeight: '800', letterSpacing: 2, fontSize: 12 },
   mando: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-around', paddingHorizontal: 8 },
-  lat: { width: 64, height: 64, borderRadius: 32, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
+  lat: { width: 60, height: 60, borderRadius: 30, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
   latTxt: { fontWeight: '800', fontSize: 12, letterSpacing: 1.5 },
-  halo: { position: 'absolute', width: 240, height: 240, borderRadius: 120, borderWidth: 3, borderColor: N },
+  halo: { position: 'absolute', borderWidth: 3, borderColor: N },
 });

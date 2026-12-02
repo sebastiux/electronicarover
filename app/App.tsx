@@ -1,4 +1,4 @@
-import { useKeepAwake } from 'expo-keep-awake';
+import { activateKeepAwakeAsync } from 'expo-keep-awake';
 import { StatusBar } from 'expo-status-bar';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
@@ -18,7 +18,10 @@ import { C } from './src/theme';
 import { useRover } from './src/useRover';
 
 // La app busca sola a la Raspberry: su direccion fija como punto de acceso WiFi y, de respaldo, su nombre
-const HOSTS = ['10.42.0.1:8765', '10.42.0.1:8765', 'marico-rasp.local:8765'];
+const HOSTS =
+  Platform.OS === 'web' && typeof window !== 'undefined' && window.location?.hostname
+    ? [`${window.location.hostname}:8765`] // pagina servida por la propia Raspberry
+    : ['10.42.0.1:8765', '10.42.0.1:8765', 'marico-rasp.local:8765'];
 const RPM_MAX = 270;
 type Tab = 'nav' | 'control' | 'servos' | 'pruebas';
 
@@ -31,7 +34,10 @@ const PRUEBAS: { id: string; titulo: string; nota: string; mueve: boolean }[] = 
 ];
 
 export default function App() {
-  useKeepAwake(); // la pantalla no se apaga mientras manejas
+  useEffect(() => {
+    // la pantalla no se apaga mientras manejas (en el navegador no siempre se puede: se ignora)
+    activateKeepAwakeAsync().catch(() => {});
+  }, []);
   const [tab, setTab] = useState<Tab>('nav');
   const { link, state, logs, send, clearLogs, diag } = useRover(HOSTS);
 
@@ -320,7 +326,7 @@ const st = StyleSheet.create({
   root: {
     flex: 1,
     backgroundColor: C.bg,
-    paddingTop: Platform.OS === 'android' ? (RNStatusBar.currentHeight ?? 24) : 44,
+    paddingTop: Platform.OS === 'android' ? (RNStatusBar.currentHeight ?? 24) : Platform.OS === 'web' ? 0 : 44,
   },
   head: { paddingHorizontal: 14, paddingVertical: 10, borderBottomWidth: 1, borderColor: C.line },
   fila: { flexDirection: 'row', alignItems: 'center', gap: 8 },
@@ -364,7 +370,7 @@ const st = StyleSheet.create({
   botonTxt: { color: '#fff', fontWeight: '700' },
   log: { flex: 1, backgroundColor: '#010409', borderRadius: 10, borderWidth: 1, borderColor: C.line, padding: 10 },
   logTxt: { color: C.text, fontFamily: Platform.OS === 'android' ? 'monospace' : 'Menlo', fontSize: 12, lineHeight: 18 },
-  tabs: { flexDirection: 'row', borderTopWidth: 1, borderColor: C.line, paddingBottom: 18, backgroundColor: C.card },
-  tab: { flex: 1, paddingVertical: 14, alignItems: 'center' },
+  tabs: { flexDirection: 'row', borderTopWidth: 1, borderColor: C.line, paddingBottom: Platform.OS === 'web' ? 0 : 14, backgroundColor: C.card },
+  tab: { flex: 1, paddingVertical: 11, alignItems: 'center' },
   tabTxt: { color: C.dim, fontWeight: '700' },
 });
