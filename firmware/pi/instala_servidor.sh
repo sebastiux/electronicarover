@@ -35,7 +35,7 @@ sudo systemctl enable --now rover.service
 sudo nmcli con delete rover-ap 2>/dev/null || true
 sudo nmcli con add type wifi ifname wlan0 con-name rover-ap ssid "$RED" \
     connection.autoconnect yes connection.autoconnect-priority 100 \
-    wifi.mode ap wifi.band bg ipv4.method shared \
+    wifi.mode ap wifi.band bg ipv4.method shared ipv4.addresses 10.42.0.1/24 \
     wifi-sec.key-mgmt wpa-psk wifi-sec.psk "$CLAVE"
 echo "Servicio instalado. Encendiendo la red '$RED' (si estas por WiFi, aqui se corta el ssh)..."
 sudo nmcli con up rover-ap

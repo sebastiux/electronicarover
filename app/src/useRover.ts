@@ -10,7 +10,8 @@ export type RoverState = {
 export type Link = 'conectando' | 'conectado' | 'sin conexión';
 
 /** Enlace WebSocket con rover_server.py (se reconecta solo cada 2 s). */
-export function useRover(host: string) {
+export function useRover(hosts: string[]) {
+  const clave = hosts.join(',');
   const ws = useRef<WebSocket | null>(null);
   const [link, setLink] = useState<Link>('conectando');
   const [state, setState] = useState<RoverState | null>(null);
@@ -19,12 +20,19 @@ export function useRover(host: string) {
   useEffect(() => {
     let vivo = true;
     let timer: ReturnType<typeof setTimeout> | undefined;
+    let i = 0; // direccion que toca probar
+    const lista = clave.split(',');
     const abre = () => {
       if (!vivo) return;
       setLink('conectando');
-      const s = new WebSocket(`ws://${host}`);
+      const s = new WebSocket(`ws://${lista[i % lista.length]}`);
+      let abrio = false;
+      const corte = setTimeout(() => !abrio && s.close(), 2500); // no esperar de mas a una direccion muerta
       ws.current = s;
-      s.onopen = () => vivo && setLink('conectado');
+      s.onopen = () => {
+        abrio = true;
+        if (vivo) setLink('conectado');
+      };
       s.onmessage = (ev) => {
         try {
           const m = JSON.parse(String(ev.data));
@@ -36,10 +44,12 @@ export function useRover(host: string) {
       };
       s.onerror = () => {};
       s.onclose = () => {
+        clearTimeout(corte);
         if (!vivo) return;
+        if (!abrio) i += 1; // esa no contesto: la siguiente
         setLink('sin conexión');
         setState(null);
-        timer = setTimeout(abre, 2000);
+        timer = setTimeout(abre, abrio ? 500 : 1000);
       };
     };
     abre();
@@ -48,7 +58,7 @@ export function useRover(host: string) {
       if (timer) clearTimeout(timer);
       ws.current?.close();
     };
-  }, [host]);
+  }, [clave]);
 
   const send = useCallback((msg: Record<string, unknown>) => {
     const s = ws.current;

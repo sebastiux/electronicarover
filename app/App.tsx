@@ -8,7 +8,6 @@ import {
   StyleSheet,
   Switch,
   Text,
-  TextInput,
   View,
 } from 'react-native';
 import { Joystick } from './src/Joystick';
@@ -16,7 +15,8 @@ import { Slider } from './src/Slider';
 import { C } from './src/theme';
 import { useRover } from './src/useRover';
 
-const HOST_DEF = '10.42.0.1:8765'; // la Raspberry como punto de acceso WiFi
+// La app busca sola a la Raspberry: su direccion fija como punto de acceso WiFi y, de respaldo, su nombre
+const HOSTS = ['10.42.0.1:8765', 'marico-rasp.local:8765', 'rover.local:8765'];
 const RPM_MAX = 270;
 type Tab = 'control' | 'servos' | 'pruebas';
 
@@ -29,10 +29,8 @@ const PRUEBAS: { id: string; titulo: string; nota: string; mueve: boolean }[] = 
 ];
 
 export default function App() {
-  const [host, setHost] = useState(HOST_DEF);
-  const [hostTxt, setHostTxt] = useState(HOST_DEF);
   const [tab, setTab] = useState<Tab>('control');
-  const { link, state, logs, send, clearLogs } = useRover(host);
+  const { link, state, logs, send, clearLogs } = useRover(HOSTS);
 
   // ---- conduccion: mientras "Motores" esta encendido se manda drive 10 veces por segundo
   const [armado, setArmado] = useState(false);
@@ -115,19 +113,7 @@ export default function App() {
           <Text style={[st.volt, { color: b?.ok ? C.text : C.dim }]}>{volt}</Text>
         </View>
         {link !== 'conectado' && (
-          <View style={[st.fila, { marginTop: 8 }]}>
-            <TextInput
-              style={st.input}
-              value={hostTxt}
-              onChangeText={setHostTxt}
-              autoCapitalize="none"
-              autoCorrect={false}
-              keyboardType="url"
-              placeholder="ip:puerto"
-              placeholderTextColor={C.dim}
-            />
-            <Boton txt="Conectar" onPress={() => setHost(hostTxt.trim())} />
-          </View>
+          <Text style={[st.dim, { marginTop: 6 }]}>Conecta el celular al WiFi del rover; la app lo encuentra sola.</Text>
         )}
       </View>
 

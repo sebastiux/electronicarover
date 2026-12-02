@@ -1,7 +1,7 @@
 # Rover Control (app Android, React Native + Expo)
 
 El celular se conecta a la red WiFi que crea la Raspberry Pi y habla por WebSocket con
-`firmware/pi/rover_server.py` (puerto 8765, dirección por defecto `10.42.0.1:8765`).
+`firmware/pi/rover_server.py` (puerto 8765; la app la encuentra sola, sin escribir la IP).
 
 - **Control**: interruptor de motores, PARO, joystick (velocidad en lazo cerrado), límite de rpm,
   rpm medidas de las 6 ruedas, avisos de bloqueo, voltaje de batería y estado de las 2 ESP32.
