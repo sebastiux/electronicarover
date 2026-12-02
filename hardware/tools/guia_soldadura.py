@@ -107,7 +107,7 @@ PASO = {"MountingHole": 0, "ESP32": 6, "TerminalBlock": 8, "Servo_Header": 6, "R
         "D_DO": 3, "LED": 5}
 
 
-def tarjeta(h, v, ox, oy, paso=None):
+def tarjeta(h, v, ox, oy, paso=None, fondo=None):
     """Dibuja la tarjeta `v` con su esquina superior izquierda en (ox, oy) de la hoja.
     Con `paso`: lo de pasos anteriores va atenuado, lo de ese paso a todo color y lo que falta no se dibuja."""
     est = [None, 0]
@@ -137,6 +137,8 @@ def tarjeta(h, v, ox, oy, paso=None):
     mm = lambda p: (pcbnew.ToMM(p.x) - O, pcbnew.ToMM(p.y) - O)
     h.t(ox, oy - 3.2, TITULO[v], 4.2, TXT, weight=700)
     h.rect(ox, oy, S * bw, S * bh, "#f3ead2", "#8d6e3f", 0.5, 2.5)
+    if fondo:                      # p. ej. el cobre real visto a traves de la tarjeta
+        fondo(h, b, X, Y)
     fps = sorted(b.GetFootprints(), key=lambda f: f.GetReference())
     cuenta = {}
     # ---- 1) ESP32: contorno del modulo debajo de todo
