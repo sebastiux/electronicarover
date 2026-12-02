@@ -8,9 +8,11 @@ type Props = {
   /** x: -1 (izquierda) .. 1 (derecha); y: -1 (atras) .. 1 (adelante) */
   onMove: (x: number, y: number) => void;
   onActive?: (activo: boolean) => void;
+  /** color neon (ventana de navegacion) */
+  color?: string;
 };
 
-export function Joystick({ size = 240, disabled, onMove, onActive }: Props) {
+export function Joystick({ size = 240, disabled, onMove, onActive, color }: Props) {
   const R = size / 2;
   const knob = size * 0.36;
   const max = R - knob / 2;
@@ -46,14 +48,17 @@ export function Joystick({ size = 240, disabled, onMove, onActive }: Props) {
   return (
     <View
       {...pan.panHandlers}
-      style={[st.base, { width: size, height: size, borderRadius: R, opacity: disabled ? 0.35 : 1 }]}
+      style={[st.base, { width: size, height: size, borderRadius: R, opacity: disabled ? 0.35 : 1 },
+        !!color && { backgroundColor: 'rgba(0,229,255,0.05)', borderColor: color }]}
     >
       <View style={st.cruzH} />
       <View style={st.cruzV} />
       <View
         style={[
           st.knob,
-          { width: knob, height: knob, borderRadius: knob / 2, transform: [{ translateX: pos.x }, { translateY: pos.y }] },
+          { width: knob, height: knob, borderRadius: knob / 2 },
+          !!color && { backgroundColor: color, shadowColor: color, elevation: 12 },
+          { transform: [{ translateX: pos.x }, { translateY: pos.y }] },
         ]}
       />
     </View>

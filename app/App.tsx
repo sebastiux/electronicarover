@@ -11,6 +11,7 @@ import {
   View,
 } from 'react-native';
 import { Joystick } from './src/Joystick';
+import { Nav } from './src/Nav';
 import { Slider } from './src/Slider';
 import { C } from './src/theme';
 import { useRover } from './src/useRover';
@@ -18,7 +19,7 @@ import { useRover } from './src/useRover';
 // La app busca sola a la Raspberry: su direccion fija como punto de acceso WiFi y, de respaldo, su nombre
 const HOSTS = ['10.42.0.1:8765', 'marico-rasp.local:8765', 'rover.local:8765'];
 const RPM_MAX = 270;
-type Tab = 'control' | 'servos' | 'pruebas';
+type Tab = 'nav' | 'control' | 'servos' | 'pruebas';
 
 const PRUEBAS: { id: string; titulo: string; nota: string; mueve: boolean }[] = [
   { id: 'com', titulo: '1 · Comunicación', nota: 'Pregunta a las 2 ESP32. No mueve nada.', mueve: false },
@@ -29,12 +30,12 @@ const PRUEBAS: { id: string; titulo: string; nota: string; mueve: boolean }[] = 
 ];
 
 export default function App() {
-  const [tab, setTab] = useState<Tab>('control');
+  const [tab, setTab] = useState<Tab>('nav');
   const { link, state, logs, send, clearLogs } = useRover(HOSTS);
 
   // ---- conduccion: mientras "Motores" esta encendido se manda drive 10 veces por segundo
   const [armado, setArmado] = useState(false);
-  const [limite, setLimite] = useState(100);
+  const [limite, setLimite] = useState(130);
   const [arrastrando, setArrastrando] = useState(false);
   const stick = useRef({ x: 0, y: 0 });
   const limRef = useRef(limite);
@@ -101,6 +102,22 @@ export default function App() {
     <View style={st.root}>
       <StatusBar style="light" />
 
+      {tab === 'nav' ? (
+        <Nav
+          link={link}
+          state={state}
+          armado={armado}
+          limite={limite}
+          cmd={cmd}
+          onArma={arma}
+          onParo={paro}
+          onLimite={setLimite}
+          onStick={(x, y) => {
+            stick.current = { x, y };
+          }}
+        />
+      ) : (
+        <>
       {/* ------------------------------------------------ encabezado */}
       <View style={st.head}>
         <View style={st.fila}>
@@ -121,6 +138,9 @@ export default function App() {
       <Pressable style={({ pressed }) => [st.paro, pressed && { opacity: 0.7 }]} onPress={paro}>
         <Text style={st.paroTxt}>PARO</Text>
       </Pressable>
+
+        </>
+      )}
 
       {/* ------------------------------------------------ contenido */}
       {tab === 'control' && (
@@ -251,10 +271,10 @@ export default function App() {
 
       {/* ------------------------------------------------ pestañas */}
       <View style={st.tabs}>
-        {(['control', 'servos', 'pruebas'] as Tab[]).map((t) => (
+        {(['nav', 'control', 'servos', 'pruebas'] as Tab[]).map((t) => (
           <Pressable key={t} style={st.tab} onPress={() => setTab(t)}>
             <Text style={[st.tabTxt, tab === t && { color: C.accent }]}>
-              {t === 'control' ? 'Control' : t === 'servos' ? 'Servos' : 'Pruebas'}
+              {t === 'nav' ? 'Navegar' : t === 'control' ? 'Control' : t === 'servos' ? 'Servos' : 'Pruebas'}
             </Text>
           </Pressable>
         ))}
