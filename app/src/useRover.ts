@@ -17,6 +17,7 @@ export function useRover(hosts: string[]) {
   const [link, setLink] = useState<Link>('conectando');
   const [state, setState] = useState<RoverState | null>(null);
   const [logs, setLogs] = useState<string[]>([]);
+  const [diag, setDiag] = useState(''); // ultimo intento y su error, para saber por que no conecta
 
   useEffect(() => {
     let vivo = true;
@@ -26,7 +27,9 @@ export function useRover(hosts: string[]) {
     const abre = () => {
       if (!vivo) return;
       setLink('conectando');
-      const s = new WebSocket(`ws://${lista[i % lista.length]}`);
+      const url = `ws://${lista[i % lista.length]}`;
+      let err = '';
+      const s = new WebSocket(url);
       let abrio = false;
       const corte = setTimeout(() => !abrio && s.close(), 1500); // no esperar de mas a una direccion muerta
       ws.current = s;
@@ -43,11 +46,16 @@ export function useRover(hosts: string[]) {
           /* linea que no es JSON: se ignora */
         }
       };
-      s.onerror = () => {};
+      s.onerror = (e) => {
+        err = String((e as { message?: string }).message ?? 'error');
+      };
       s.onclose = () => {
         clearTimeout(corte);
         if (!vivo) return;
-        if (!abrio) i += 1; // esa no contesto: la siguiente
+        if (!abrio) {
+          i += 1; // esa no contesto: la siguiente
+          setDiag(`${url} → ${err || 'sin respuesta en 1.5 s'}`);
+        }
         setLink('sin conexión');
         setState(null);
         timer = setTimeout(abre, 400);
@@ -77,5 +85,5 @@ export function useRover(hosts: string[]) {
   }, []);
 
   const clearLogs = useCallback(() => setLogs([]), []);
-  return { link, state, logs, send, clearLogs };
+  return { link, state, logs, send, clearLogs, diag };
 }

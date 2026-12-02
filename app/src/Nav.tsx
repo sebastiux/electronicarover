@@ -17,6 +17,7 @@ const MODOS = [
 
 type Props = {
   link: Link;
+  diag: string;
   state: RoverState | null;
   armado: boolean;
   limite: number;
@@ -29,7 +30,7 @@ type Props = {
 
 type P = { x: number; y: number };
 
-export function Nav({ link, state, armado, limite, cmd, onArma, onParo, onLimite, onStick }: Props) {
+export function Nav({ link, diag, state, armado, limite, cmd, onArma, onParo, onLimite, onStick }: Props) {
   const a = state?.a;
   const rpm = a?.ok ? a.rpm : [0, 0, 0, 0, 0, 0];
   const izq = (rpm[0] + rpm[2] + rpm[4]) / 3;
@@ -127,6 +128,7 @@ export function Nav({ link, state, armado, limite, cmd, onArma, onParo, onLimite
           <Text style={[st.mini, { textAlign: 'center', marginTop: 4 }]}>
             Conéctate al WiFi “Rover” y apaga los datos móviles.{'\n'}Se conecta solo, no cierres la app.
           </Text>
+          {!!diag && <Text style={{ color: '#ff8a80', fontSize: 10, textAlign: 'center', marginTop: 6 }}>{diag}</Text>}
         </View>
       )}
 

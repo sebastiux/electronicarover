@@ -33,7 +33,7 @@ const PRUEBAS: { id: string; titulo: string; nota: string; mueve: boolean }[] = 
 export default function App() {
   useKeepAwake(); // la pantalla no se apaga mientras manejas
   const [tab, setTab] = useState<Tab>('nav');
-  const { link, state, logs, send, clearLogs } = useRover(HOSTS);
+  const { link, state, logs, send, clearLogs, diag } = useRover(HOSTS);
 
   // ---- conduccion: mientras "Motores" esta encendido se manda drive 10 veces por segundo
   const [armado, setArmado] = useState(false);
@@ -107,6 +107,7 @@ export default function App() {
       {tab === 'nav' ? (
         <Nav
           link={link}
+          diag={diag}
           state={state}
           armado={armado}
           limite={limite}
