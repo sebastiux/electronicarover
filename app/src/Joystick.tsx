@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import { PanResponder, StyleSheet, View } from 'react-native';
 import { C } from './theme';
 
@@ -17,11 +17,14 @@ export function Joystick({ size = 240, disabled, onMove, onActive, color }: Prop
   const knob = size * 0.36;
   const max = R - knob / 2;
   const [pos, setPos] = useState({ x: 0, y: 0 });
+  const base = useRef<React.ComponentRef<typeof View>>(null);
+  const centro = useRef<{ x: number; y: number } | null>(null);
   const cb = useRef({ onMove, onActive, disabled });
   cb.current = { onMove, onActive, disabled };
 
   const pan = useMemo(() => {
     const mueve = (dx: number, dy: number) => {
+      // dx, dy: del CENTRO de la base al dedo, asi la perilla queda justo debajo del dedo
       const d = Math.hypot(dx, dy);
       const k = d > max ? max / d : 1;
       const x = dx * k;
@@ -38,8 +41,18 @@ export function Joystick({ size = 240, disabled, onMove, onActive, color }: Prop
       onStartShouldSetPanResponder: () => !cb.current.disabled,
       onMoveShouldSetPanResponder: () => !cb.current.disabled,
       onPanResponderTerminationRequest: () => false,
-      onPanResponderGrant: () => cb.current.onActive?.(true),
-      onPanResponderMove: (_e, g) => mueve(g.dx, g.dy),
+      onPanResponderGrant: (_e, g) => {
+        cb.current.onActive?.(true);
+        centro.current = null;
+        base.current?.measureInWindow((x: number, y: number, w: number, h: number) => {
+          centro.current = { x: x + w / 2, y: y + h / 2 };
+          mueve(g.x0 - centro.current.x, g.y0 - centro.current.y);
+        });
+      },
+      onPanResponderMove: (_e, g) => {
+        const c = centro.current;
+        if (c) mueve(g.moveX - c.x, g.moveY - c.y);
+      },
       onPanResponderRelease: suelta,
       onPanResponderTerminate: suelta,
     });
@@ -47,13 +60,16 @@ export function Joystick({ size = 240, disabled, onMove, onActive, color }: Prop
 
   return (
     <View
+      ref={base}
+      collapsable={false}
       {...pan.panHandlers}
       style={[st.base, { width: size, height: size, borderRadius: R, opacity: disabled ? 0.35 : 1 },
         !!color && { backgroundColor: 'rgba(0,229,255,0.05)', borderColor: color }]}
     >
-      <View style={st.cruzH} />
-      <View style={st.cruzV} />
+      <View pointerEvents="none" style={st.cruzH} />
+      <View pointerEvents="none" style={st.cruzV} />
       <View
+        pointerEvents="none"
         style={[
           st.knob,
           { width: knob, height: knob, borderRadius: knob / 2 },

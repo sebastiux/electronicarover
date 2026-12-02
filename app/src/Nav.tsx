@@ -121,6 +121,15 @@ export function Nav({ link, state, armado, limite, cmd, onArma, onParo, onLimite
         </View>
       </View>
 
+      {link !== 'conectado' && (
+        <View style={st.aviso}>
+          <Text style={st.avisoTxt}>BUSCANDO AL ROVER…</Text>
+          <Text style={[st.mini, { textAlign: 'center', marginTop: 4 }]}>
+            Conéctate al WiFi “Rover” y apaga los datos móviles.{'\n'}Se conecta solo, no cierres la app.
+          </Text>
+        </View>
+      )}
+
       {/* ---------------- velocidad + mapa */}
       <View style={st.medio}>
         <View style={st.velBox}>
@@ -197,7 +206,7 @@ export function Nav({ link, state, armado, limite, cmd, onArma, onParo, onLimite
             pointerEvents="none"
             style={[st.halo, { opacity: armado ? pulso.interpolate({ inputRange: [0, 1], outputRange: [0.15, 0.6] }) : 0.08, transform: [{ scale: pulso.interpolate({ inputRange: [0, 1], outputRange: [1, 1.08] }) }] }]}
           />
-          <Joystick size={190} disabled={!armado} onMove={onStick} color={N} />
+          <Joystick size={220} disabled={!armado} onMove={onStick} color={N} />
         </View>
         <Pressable onPress={onParo} style={[st.lat, { borderColor: '#ff1744', backgroundColor: 'rgba(255,23,68,0.18)' }]}>
           <Text style={[st.latTxt, { color: '#ff1744' }]}>PARO</Text>
@@ -210,6 +219,8 @@ export function Nav({ link, state, armado, limite, cmd, onArma, onParo, onLimite
 const st = StyleSheet.create({
   root: { flex: 1, backgroundColor: BG },
   rej: { position: 'absolute', backgroundColor: 'rgba(0,229,255,0.06)' },
+  aviso: { marginHorizontal: 14, marginTop: 8, padding: 10, borderWidth: 1, borderColor: '#ffab00', backgroundColor: 'rgba(255,171,0,0.08)' },
+  avisoTxt: { color: '#ffab00', fontWeight: '800', letterSpacing: 3, textAlign: 'center' },
   top: { flexDirection: 'row', paddingHorizontal: 14, paddingTop: 10 },
   mini: { color: '#5f8aa3', fontSize: 10, letterSpacing: 1.5, fontWeight: '700' },
   batRiel: { width: 90, height: 6, borderWidth: 1, borderColor: N, marginTop: 4 },
@@ -240,7 +251,7 @@ const st = StyleSheet.create({
   modo: { flex: 1, borderWidth: 1, borderColor: 'rgba(0,229,255,0.25)', paddingVertical: 7, alignItems: 'center', transform: [{ skewX: '-10deg' }] },
   modoTxt: { color: '#5f8aa3', fontWeight: '800', letterSpacing: 2, fontSize: 12 },
   mando: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-around', paddingHorizontal: 8 },
-  lat: { width: 72, height: 72, borderRadius: 36, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
+  lat: { width: 64, height: 64, borderRadius: 32, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
   latTxt: { fontWeight: '800', fontSize: 12, letterSpacing: 1.5 },
-  halo: { position: 'absolute', width: 210, height: 210, borderRadius: 105, borderWidth: 3, borderColor: N },
+  halo: { position: 'absolute', width: 240, height: 240, borderRadius: 120, borderWidth: 3, borderColor: N },
 });

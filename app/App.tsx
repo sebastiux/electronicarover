@@ -1,3 +1,4 @@
+import { useKeepAwake } from 'expo-keep-awake';
 import { StatusBar } from 'expo-status-bar';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
@@ -17,7 +18,7 @@ import { C } from './src/theme';
 import { useRover } from './src/useRover';
 
 // La app busca sola a la Raspberry: su direccion fija como punto de acceso WiFi y, de respaldo, su nombre
-const HOSTS = ['10.42.0.1:8765', 'marico-rasp.local:8765', 'rover.local:8765'];
+const HOSTS = ['10.42.0.1:8765', '10.42.0.1:8765', 'marico-rasp.local:8765'];
 const RPM_MAX = 270;
 type Tab = 'nav' | 'control' | 'servos' | 'pruebas';
 
@@ -30,6 +31,7 @@ const PRUEBAS: { id: string; titulo: string; nota: string; mueve: boolean }[] = 
 ];
 
 export default function App() {
+  useKeepAwake(); // la pantalla no se apaga mientras manejas
   const [tab, setTab] = useState<Tab>('nav');
   const { link, state, logs, send, clearLogs } = useRover(HOSTS);
 
@@ -130,7 +132,7 @@ export default function App() {
           <Text style={[st.volt, { color: b?.ok ? C.text : C.dim }]}>{volt}</Text>
         </View>
         {link !== 'conectado' && (
-          <Text style={[st.dim, { marginTop: 6 }]}>Conecta el celular al WiFi del rover; la app lo encuentra sola.</Text>
+          <Text style={[st.dim, { marginTop: 6 }]}>Conecta el celular al WiFi “Rover” y apaga los datos móviles; la app se conecta sola.</Text>
         )}
       </View>
 

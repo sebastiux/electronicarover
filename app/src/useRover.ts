@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { AppState } from 'react-native';
 
 export type RoverState = {
   a: { ok: boolean; rpm: number[]; cuentas: number[]; bloq: number; en: boolean; err: string | null };
@@ -27,7 +28,7 @@ export function useRover(hosts: string[]) {
       setLink('conectando');
       const s = new WebSocket(`ws://${lista[i % lista.length]}`);
       let abrio = false;
-      const corte = setTimeout(() => !abrio && s.close(), 2500); // no esperar de mas a una direccion muerta
+      const corte = setTimeout(() => !abrio && s.close(), 1500); // no esperar de mas a una direccion muerta
       ws.current = s;
       s.onopen = () => {
         abrio = true;
@@ -49,12 +50,22 @@ export function useRover(hosts: string[]) {
         if (!abrio) i += 1; // esa no contesto: la siguiente
         setLink('sin conexión');
         setState(null);
-        timer = setTimeout(abre, abrio ? 500 : 1000);
+        timer = setTimeout(abre, 400);
       };
     };
     abre();
+    // al volver a la app (p. ej. despues de cambiar de WiFi en Ajustes) se reintenta de inmediato
+    const sub = AppState.addEventListener('change', (e) => {
+      const s = ws.current;
+      if (e === 'active' && vivo && (!s || s.readyState !== WebSocket.OPEN)) {
+        if (timer) clearTimeout(timer);
+        if (s && s.readyState === WebSocket.CONNECTING) s.close();
+        else abre();
+      }
+    });
     return () => {
       vivo = false;
+      sub.remove();
       if (timer) clearTimeout(timer);
       ws.current?.close();
     };
