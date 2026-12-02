@@ -10,6 +10,9 @@
 Uso rapido (prueba en el banco, con ruedas al aire):
   python3 rover_link.py test-motores
   python3 rover_link.py test-servos
+Con control de velocidad (lazo cerrado en la ESP32-A):
+  python3 rover_link.py avanza 80 3     # 80 rpm por rueda durante 3 s
+  python3 rover_link.py gira 60 2       # gira sobre su eje 2 s
 Requiere: pip install pyserial
 """
 import os
@@ -75,6 +78,10 @@ class Esp32Link:
         self.ser.close()
 
 
+PULSES_PER_REV = 480     # Pololu 37D 30:1, canal A, flanco de subida: 16 x 30 por vuelta de rueda
+RPM_MAX = 270
+
+
 class Traction(Esp32Link):
     """6 motores: valores -1000..1000. Hay que llamar drive() al menos cada 300 ms
     (watchdog del firmware); si no, los motores se detienen solos."""
@@ -88,6 +95,21 @@ class Traction(Esp32Link):
     def drive(self, m):
         assert len(m) == 6
         self.send("M " + " ".join(str(int(max(-1000, min(1000, v)))) for v in m))
+
+    def drive_rpm(self, rpm):
+        """Lazo cerrado: rpm de cada rueda (-270..270). El firmware regula con los encoders.
+        Igual que drive(), hay que repetirlo al menos cada 300 ms."""
+        assert len(rpm) == 6
+        self.send("V " + " ".join(str(int(max(-RPM_MAX, min(RPM_MAX, v)))) for v in rpm))
+
+    def tank(self, izq, der):
+        """Mismo rpm para las 3 ruedas de cada lado. Izquierdas: M1, M3, M5. Derechas: M2, M4, M6."""
+        self.drive_rpm([izq, der, izq, der, izq, der])
+
+    def rpm(self):
+        """rpm medidas de las 6 ruedas (o None si aun no llega telemetria)."""
+        t = self.telemetry()
+        return [round(p * 60.0 / PULSES_PER_REV, 1) for p in t[1]] if t else None
 
     def telemetry(self):
         """(cuentas[6], pulsos_por_s[6], bloqueados_mask, habilitado)"""
@@ -132,6 +154,26 @@ def _test_motores():
         t.close()
 
 
+def _mueve(izq, der, seg):
+    """Mueve el rover en lazo cerrado `seg` segundos e imprime las rpm medidas."""
+    t = Traction()
+    t.enable(True)
+    try:
+        end = time.time() + seg
+        k = 0
+        while time.time() < end:
+            t.tank(izq, der)
+            time.sleep(0.1)
+            k += 1
+            if k % 5 == 0:
+                print("   rpm:", t.rpm(), " bloqueados:", (t.telemetry() or [0, 0, 0])[2])
+        t.send("STOP")
+        time.sleep(0.6)
+    finally:
+        t.enable(False)
+        t.close()
+
+
 def _test_servos():
     s = Servos()
     for n in range(1, 9):
@@ -164,6 +206,10 @@ if __name__ == "__main__":
         _test_motores()
     elif cmd == "test-servos":
         _test_servos()
+    elif cmd == "avanza":            # avanza RPM SEGUNDOS   (rpm negativas = reversa)
+        _mueve(float(sys.argv[2]), float(sys.argv[2]), float(sys.argv[3]))
+    elif cmd == "gira":              # gira RPM SEGUNDOS     (positivo = hacia la derecha)
+        _mueve(float(sys.argv[2]), -float(sys.argv[2]), float(sys.argv[3]))
     elif cmd == "selftest":
         sys.exit(0 if _selftest(*sys.argv[2:]) else 1)
     else:

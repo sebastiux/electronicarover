@@ -16,6 +16,9 @@ for model in board_model.h board_model_*.h; do
     /tmp/test_$t || rc=1
   done
 done
+echo "################ control de velocidad"
+$CXX $FLAGS test_pid.cpp -o /tmp/test_pid
+/tmp/test_pid || rc=1
 echo
 python3 ../pi/rover_link.py selftest /tmp/rover_sample_tx.txt || rc=1
 exit $rc

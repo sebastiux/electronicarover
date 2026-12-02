@@ -8,6 +8,7 @@
 // ESP32-A (traccion)                     ESP32-B (servos)
 //   EN 0|1        habilitar motores        S n us        servo n (1..8) en us
 //   M p1..p6      -1000..1000 por motor    A n grados    servo n en grados 0..180
+//   V r1..r6      rpm de cada rueda (lazo cerrado, -270..270)
 //   STOP          rampa a 0 y deshabilita  ?             pedir estado
 //   ?             pedir estado
 // Respuestas / telemetria:

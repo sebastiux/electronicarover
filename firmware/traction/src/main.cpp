@@ -21,6 +21,7 @@ constexpr uint32_t CONTROL_MS = 10;
 constexpr uint32_t TELEMETRY_MS = 50;
 constexpr uint32_t WATCHDOG_MS = 300;
 constexpr int RAMP_STEP = 25;             // 0 -> 1000 en 400 ms
+constexpr int SPEED_WIN = 5;              // la velocidad se mide sobre 5 ciclos (50 ms): resolucion de 2.5 rpm
 constexpr uint32_t ENC_MIN_US = 60;       // filtro de glitches (senal real >= 370 us)
 constexpr uint32_t BAUD = 115200;
 }
@@ -44,6 +45,13 @@ static void IRAM_ATTR enc_isr(void* arg) {
 }
 
 static int target[6], output[6];
+// Lazo cerrado (comando V): consigna en rpm de la rueda, rampa de consigna y un PI por motor
+static bool closed_loop;
+static int rpm_target[6];
+static float rpm_ref[6], rpm_meas[6];
+static uint16_t win[6][cfg::SPEED_WIN];
+static uint8_t win_i;
+static motor::SpeedPI pid[6];
 static int32_t position[6];        // cuentas con signo (sentido = sentido aplicado)
 static uint32_t last_pulses[6], pps[6];
 static uint8_t stalled_mask;
@@ -83,7 +91,12 @@ static void send_telemetry() {
 
 static void disable_all() {
   enabled = false;
-  for (int i = 0; i < 6; ++i) target[i] = output[i] = 0;
+  for (int i = 0; i < 6; ++i) {
+    target[i] = output[i] = 0;
+    rpm_target[i] = 0;
+    rpm_ref[i] = 0;
+    pid[i].reset();
+  }
   apply_outputs();
 }
 
@@ -92,15 +105,32 @@ static void handle(const proto::Message& m, uint32_t now) {
   if (!strcmp(m.cmd, "EN") && m.nargs == 1) {
     if (m.args[0]) {
       stalled_mask = 0;
-      for (int i = 0; i < 6; ++i) stall[i].reset(now);
+      for (int i = 0; i < 6; ++i) {
+        stall[i].reset(now);
+        pid[i].reset();
+        rpm_ref[i] = 0;
+      }
       enabled = true;
     } else {
       disable_all();
     }
   } else if (!strcmp(m.cmd, "M") && m.nargs == 6) {
+    closed_loop = false;       // lazo abierto: PWM directo
     for (int i = 0; i < 6; ++i) target[i] = motor::clamp_cmd(m.args[i]);
+  } else if (!strcmp(m.cmd, "V") && m.nargs == 6) {
+    if (!closed_loop) {
+      for (int i = 0; i < 6; ++i) {
+        pid[i].reset();
+        rpm_ref[i] = rpm_meas[i];   // entra sin brinco desde la velocidad que ya lleva
+      }
+    }
+    closed_loop = true;        // lazo cerrado: rpm de la rueda
+    for (int i = 0; i < 6; ++i) rpm_target[i] = motor::clamp_rpm(m.args[i]);
   } else if (!strcmp(m.cmd, "STOP")) {
-    for (int i = 0; i < 6; ++i) target[i] = 0;
+    for (int i = 0; i < 6; ++i) {
+      target[i] = 0;
+      rpm_target[i] = 0;
+    }
   } else if (!strcmp(m.cmd, "?")) {
     send_telemetry();
   } else {
@@ -146,14 +176,33 @@ void loop() {
       last_pulses[i] = p;
       position[i] += (output[i] < 0) ? -(int32_t)d : (int32_t)d;
       pps[i] = d * 1000u / (dt ? dt : 1);
-      int t = (stalled_mask & (1 << i)) ? 0 : target[i];
-      // deshabilitado: la salida se queda en 0, asi al llegar "EN 1" la rampa siempre parte de cero
-      output[i] = enabled ? motor::ramp(output[i], t, cfg::RAMP_STEP) : 0;
+      // velocidad sobre una ventana de SPEED_WIN ciclos, con el signo de la salida aplicada
+      win[i][win_i] = (uint16_t)d;
+      uint32_t sum = 0;
+      for (int k = 0; k < cfg::SPEED_WIN; ++k) sum += win[i][k];
+      float mag = motor::pps_to_rpm(sum * 1000.0f / (cfg::SPEED_WIN * (dt ? dt : 1)));
+      rpm_meas[i] = output[i] < 0 ? -mag : mag;
+      bool blocked = stalled_mask & (1 << i);
+      if (!enabled) {
+        // deshabilitado: la salida se queda en 0, asi al llegar "EN 1" todo parte de cero
+        output[i] = 0;
+      } else if (closed_loop) {
+        float tgt = blocked ? 0.0f : (float)rpm_target[i];
+        float step = motor::RPM_ACCEL_PER_S * dt / 1000.0f;
+        if (tgt > rpm_ref[i] + step) rpm_ref[i] += step;
+        else if (tgt < rpm_ref[i] - step) rpm_ref[i] -= step;
+        else rpm_ref[i] = tgt;
+        int u = pid[i].update(rpm_ref[i], rpm_meas[i], dt / 1000.0f);
+        output[i] = motor::ramp(output[i], u, 4 * cfg::RAMP_STEP);
+      } else {
+        output[i] = motor::ramp(output[i], blocked ? 0 : target[i], cfg::RAMP_STEP);
+      }
       if (enabled && stall[i].update(output[i], pps[i], now)) {
         stalled_mask |= (1 << i);
         output[i] = 0;
       }
     }
+    win_i = (win_i + 1) % cfg::SPEED_WIN;
     apply_outputs();
   }
   if (now - last_tlm_ms >= cfg::TELEMETRY_MS) {
