@@ -1,0 +1,9 @@
+Firmware ya compilado de las 2 ESP32 (DevKit V1, 4 MB). Cada archivo trae bootloader, particiones y programa.
+Se graba en la direccion 0x1000 (no en 0x0).
+
+  esp32a_traccion.bin -> ESP32-A (tarjeta de traccion)
+  esp32b_servos.bin   -> ESP32-B (tarjeta de servos)
+
+Sin instalar nada: abre https://espressif.github.io/esptool-js/ en Chrome o Edge, Connect, elige el puerto COM,
+pon Flash Address 0x1000, elige el archivo y Program.
+Se regeneran con: cd firmware && pio run   (y el script de union de la sesion).
