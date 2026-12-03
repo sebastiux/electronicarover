@@ -19,8 +19,8 @@ Servidor -> app (5 veces por segundo):
                   "b":{"ok":..,"mv":..}, "test":nombre|null}
     {"t":"log","msg":"..."}             lineas de las pruebas
 
-Seguridad: si la app deja de mandar "drive" durante 0.4 s el servidor deja de reenviar, y el firmware
-(watchdog de 300 ms) frena y deshabilita los motores. Al desconectarse la app tambien se frena.
+Seguridad: si la app deja de mandar "drive" durante 0.25 s el servidor manda STOP y EN 0 (no espera al
+watchdog de 300 ms del firmware, que queda de respaldo). Paro por perdida de WiFi: menos de 0.4 s. Al desconectarse la app tambien se frena.
 """
 import asyncio
 import json
@@ -32,7 +32,7 @@ import rover_link as R
 
 PORT = 8765
 WEB_PORT = 8080           # la app como pagina web: http://10.42.0.1:8080 (carpeta web/ junto a este archivo)
-DRIVE_TIMEOUT = 0.4
+DRIVE_TIMEOUT = 0.25       # la app manda "drive" cada 0.1 s: a los 0.25 s sin orden se frena y deshabilita
 
 
 # ------------------------------------------------------------------ simulacion (sin hardware)
@@ -113,6 +113,8 @@ class Rover:
         self.abre()
         self.drive = (0.0, 0.0)
         self.t_drive = 0.0
+        self.armado = False      # la app pidio motores habilitados
+        self.activo = False      # hay una orden de manejo vigente
         self.test = None
         self.clientes = set()
 
@@ -153,6 +155,7 @@ class Rover:
     def frena(self):
         self.drive = (0.0, 0.0)
         self.t_drive = 0.0
+        self.armado = self.activo = False
         if self.a:
             self.a.send("STOP")
             self.a.enable(False)
@@ -271,9 +274,14 @@ async def atiende(rv, ws):
                 lim = R.RPM_MAX
                 rv.drive = (max(-lim, min(lim, float(m.get("l", 0)))), max(-lim, min(lim, float(m.get("r", 0)))))
                 rv.t_drive = time.time()
+                if rv.armado and not rv.activo:      # vuelve la orden tras un corte: rehabilita
+                    rv.a.enable(True)
+                rv.activo = True
             elif t == "enable" and rv.a and not rv.test:
-                rv.a.enable(bool(m.get("on")))
-                if not m.get("on"):
+                if m.get("on"):
+                    rv.armado = True
+                    rv.a.enable(True)
+                else:
                     rv.frena()
             elif t == "stop":
                 if tarea and not tarea.done():
@@ -305,8 +313,15 @@ async def ciclo(rv):
     k = 0
     while True:
         await asyncio.sleep(0.1)
-        if rv.a and not rv.test and time.time() - rv.t_drive < DRIVE_TIMEOUT:
-            rv.a.tank(*rv.drive)
+        if rv.a and not rv.test:
+            if time.time() - rv.t_drive < DRIVE_TIMEOUT:
+                if rv.armado:
+                    rv.a.tank(*rv.drive)
+            elif rv.activo:                           # la orden caduco: paro inmediato, sin esperar al firmware
+                rv.activo = False
+                rv.drive = (0.0, 0.0)
+                rv.a.send("STOP")
+                rv.a.enable(False)
         k += 1
         if k % 2 == 0:
             if k % 20 == 0:

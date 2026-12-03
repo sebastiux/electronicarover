@@ -64,7 +64,7 @@
 #define PIN_VBAT_SENSE 34
 #define VBAT_DIVIDER_RATIO (127.0f / 27.0f)
 
-// UART <-> Raspberry Pi (Pi UART0: GPIO14 TX / GPIO15 RX, /dev/ttyAMA0)
+// UART <-> Raspberry Pi (Pi UART4: GPIO12 TX / GPIO13 RX, /dev/ttyAMA4)
 #define PIN_UART_RX 15
 #define PIN_UART_TX 2   // GPIO2 tambien enciende el LED azul de la placa
 // Serial2.begin(115200, SERIAL_8N1, PIN_UART_RX, PIN_UART_TX);
@@ -73,7 +73,7 @@
 
 // ===========================================================================
 // RASPBERRY PI 5 (numeros BCM) - /boot/firmware/config.txt:
-//   dtoverlay=uart0-pi5   # GPIO14/15 -> ESP32-B  (/dev/ttyAMA0)
+//   dtoverlay=uart4-pi5   # GPIO12/13 -> ESP32-B  (/dev/ttyAMA4)
 //   dtoverlay=uart2-pi5   # GPIO4/5   -> ESP32-A  (/dev/ttyAMA2)
 //   usb_max_current_enable=1
 // El resto de los GPIO quedan libres: los pines largos del stacking header
