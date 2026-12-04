@@ -13,6 +13,9 @@ import guia_soldadura as G
 
 HERE, HW = G.HERE, G.HW
 G.S = 1.4
+# sin Raspberry: los J9 se unen entre si
+for _v, _txt in (("traccion", "J9 · a servos"), ("servos", "J9 · a tracción")):
+    G.ROTULOS[_v]["J9"] = (_txt,) + tuple(G.ROTULOS[_v]["J9"][1:])
 W, H = G.W, G.H
 TXT, MUTE = G.TXT, G.MUTE
 COL = {"GND": "#212121", "+5V": "#d32f2f", "+6V": "#e65100", "+BAT": "#b71c1c", "EN": "#6a1b9a",
@@ -69,14 +72,12 @@ def main():
     assert [E(n) for n in t["j"]["J9"]] == ["GND", "RXD2", "TXD2"]
     assert [E(n) for n in s["j"]["J9"]] == ["GND", "TXD4", "RXD4"]
     assert [E(n) for n in s["j"]["J2"]] == ["GND", "+BAT"] and [E(n) for n in s["j"]["J6"]] == ["GND", "+6V"]
-    pi = {n: p for _u, p, n in t["ext"] + s["ext"] if _u == "U1" and n != "GND"}
-    assert (pi["PI_TXD2"], pi["PI_RXD2"], pi["PI_TXD4"], pi["PI_RXD4"]) == ("7", "29", "32", "33")
-    gnd_pi = [p for u, p, n in t["ext"] if u == "U1" and n == "GND"] + [p for u, p, n in s["ext"] if u == "U1" and n == "GND"]
-    assert gnd_pi == ["6", "34"]
+    # Sin Raspberry: los J9 se unen entre si. Los nombres son del lado de la Pi (TXD = entrada de la ESP32),
+    # asi que TXD de una tarjeta va con RXD de la otra.
     M, SV = t["motors"], s["servos"]
 
     h = G.Hoja()
-    h.t(10, 11.5, "Guía de conexiones · qué cable va en cada tornillo (rev. 2.2)", 7.0, TXT, weight=700)
+    h.t(10, 11.5, "Guía de conexiones · sin Raspberry: la ESP32 de tracción manda (rev. 2.2)", 7.0, TXT, weight=700)
     h.t(10, 17.5, "Vista por el lado de las PIEZAS. Busca cada tornillo por su NOMBRE en el dibujo (las tablas van por nombre, no por posición). "
                   "Conecta TODO sin energía y revisa dos veces la polaridad antes de encender.", 3.1, MUTE)
     oy = 26.0
@@ -89,10 +90,10 @@ def main():
     y = tabla(h, xa, y, wa, "J5 · 5 V", "step-down de 5 V", [
         ("+5V", "salida + del step-down", "ajustado a 5.0 V antes de conectar"),
         ("GND", "salida − del step-down", "")])
-    y = tabla(h, xa, y, wa, "J9 · Raspberry Pi", "UART2", [
-        ("GND", "Pi pin 6 (GND)", ""),
-        ("RXD2", "Pi pin 29 (GPIO5)", ""),
-        ("TXD2", "Pi pin 7 (GPIO4)", "3 cables; no lleva 5 V ni 3.3 V")])
+    y = tabla(h, xa, y, wa, "J9 · a la tarjeta de servos", "cruzado", [
+        ("TXD2", "J9 de servos: RXD4", ""),
+        ("RXD2", "J9 de servos: TXD4", ""),
+        ("GND", "J9 de servos: GND", "3 cables delgados; no lleva 5 V ni 3.3 V")])
     y = tabla(h, xa, y, wa, "J7 · encoders M1 M2 M3", "", [
         ("A1", "amarillo del motor M1", M["1"]),
         ("A2", "amarillo del motor M2", M["2"]),
@@ -141,10 +142,10 @@ def main():
     y = tabla(h, xs, y, ws, "J5 · 5 V", "step-down de 5 V", [
         ("+5V", "salida + del step-down de 5 V", "el mismo que alimenta J5 de tracción"),
         ("GND", "salida − del step-down de 5 V", "")])
-    y = tabla(h, xs, y, ws, "J9 · Raspberry Pi", "UART4", [
-        ("GND", "Pi pin 34 (GND)", ""),
-        ("TXD4", "Pi pin 32 (GPIO12)", ""),
-        ("RXD4", "Pi pin 33 (GPIO13)", "3 cables; no lleva 5 V ni 3.3 V")])
+    y = tabla(h, xs, y, ws, "J9 · a la tarjeta de tracción", "cruzado", [
+        ("GND", "J9 de tracción: GND", ""),
+        ("TXD4", "J9 de tracción: RXD2", ""),
+        ("RXD4", "J9 de tracción: TXD2", "3 cables delgados; no lleva 5 V ni 3.3 V")])
     y = tabla(h, xs, y, ws, "J6 · potencia de servos", "step-down de 6 V", [
         ("GND", "salida − del step-down de servos", ""),
         ("+6V", "salida + del step-down de servos", "ajustado a 6.0 V (5 V si tus servos\nno aceptan 6 V); cable grueso")])
@@ -168,14 +169,15 @@ def main():
     h.t(xs + 4, yb2 + 31.5, "Si un servo no se mueve, revisa primero\nque su conector no esté al revés.", 2.4, TXT, weight=600)
     # ---- energia
     ye = max(yf, yb2 + 48.0)
-    h.rect(x2, ye, W - 8.0 - x2, 34.0, "#fff8e1", "#f0c36d", 0.3, 2.0)
+    h.rect(x2, ye, W - 8.0 - x2, 38.0, "#fff8e1", "#f0c36d", 0.3, 2.0)
     h.t(x2 + 4, ye + 6.5, "Energía: de dónde sale cada voltaje", 3.4, TXT, weight=700)
     h.t(x2 + 4, ye + 11.8,
         "· Batería 12 V → fusible → los 3 L298N (+12V), los 2 step-down y J2 (+BAT).\n"
-        "· Step-down de 5 V → J5 de las 2 tarjetas. La Raspberry Pi lleva su propia fuente de 5 V / 5 A (USB-C).\n"
+        "· Step-down de 5 V → J5 de las 2 tarjetas (alimenta las 2 ESP32 y los encoders).\n"
         "· Step-down de 6 V → J6 (servos).\n"
-        "· Todos los negativos van unidos: batería −, los 2 step-down, los 3 L298N, las 2 tarjetas y la Raspberry (por J9).\n"
-        "· Primer encendido SIN las ESP32: mide 5 V en J5 y 6 V en J6 con el multímetro; apaga, pon las ESP32 y enciende.", 2.5, MUTE)
+        "· Todos los negativos van unidos: batería −, los 2 step-down, los L298N y las 2 tarjetas (también por el GND de los J9).\n"
+        "· Primer encendido SIN las ESP32: mide 5 V en J5 y 6 V en J6 con el multímetro; apaga, pon las ESP32 y enciende.\n"
+        "· Control: WiFi “Rover” (clave rover12345) → http://192.168.4.1 en Chrome, con los datos móviles apagados.", 2.5, MUTE)
 
     svg = os.path.join(HW, "guia_conexiones.svg")
     open(svg, "w").write(h.svg())
